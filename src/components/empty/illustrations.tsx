@@ -78,3 +78,86 @@ export function OfflineIllustration() {
     </svg>
   );
 }
+
+export function LostIllustration() {
+  return (
+    <svg viewBox="0 0 144 112" className={frame} aria-hidden>
+      <rect
+        x="14"
+        y="16"
+        width="52"
+        height="84"
+        rx="12"
+        className="fill-info-soft stroke-line-strong"
+      />
+      {[0, 1, 2].map((card) => (
+        <rect
+          key={card}
+          x="22"
+          y={28 + card * 20}
+          width="36"
+          height="14"
+          rx="4"
+          className={card === 1 ? "fill-none stroke-fg/25" : "fill-surface stroke-line-strong"}
+          strokeDasharray={card === 1 ? "3 4" : undefined}
+        />
+      ))}
+      {/* The card that wandered off, and the route it took. */}
+      <path
+        d="M60 55c18 0 22-26 44-26"
+        fill="none"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeDasharray="2 7"
+        className="stroke-fg/25"
+      />
+      <rect
+        x="100"
+        y="16"
+        width="36"
+        height="14"
+        rx="4"
+        transform="rotate(14 118 23)"
+        className="fill-surface stroke-brand"
+      />
+      <circle cx="108" cy="23" r="2.5" className="fill-brand" />
+    </svg>
+  );
+}
+
+export function ErrorIllustration() {
+  return (
+    <svg viewBox="0 0 144 112" className={frame} aria-hidden>
+      {/* The pulse line, snapped in two. */}
+      <path
+        d="M10 62h24l8-18 10 30 6-14"
+        fill="none"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-slate/50"
+      />
+      <path
+        d="M86 50l6 22 8-10h34"
+        fill="none"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-slate/50"
+      />
+      {[
+        [70, 46, 64, 36],
+        [74, 60, 84, 56],
+        [68, 68, 62, 78],
+      ].map(([x1, y1, x2, y2]) => (
+        <path
+          key={`${x1}-${y1}`}
+          d={`M${x1} ${y1}L${x2} ${y2}`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          className="stroke-brand"
+        />
+      ))}
+    </svg>
+  );
+}

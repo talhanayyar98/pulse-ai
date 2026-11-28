@@ -8,6 +8,7 @@ import { STATUS_TONE } from "@/components/task/status-tone";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { TASK_STATUS_LABEL, type TaskStatus } from "@/lib/domain/task-status";
+import { springs } from "@/lib/motion";
 
 export const COLUMN_DROP_PREFIX = "column:";
 
@@ -67,10 +68,12 @@ export function BoardColumn({
           className="group/rail flex flex-1 animate-view-in flex-col items-center gap-3 px-2 pt-3.5 pb-4 text-fg -outline-offset-4 transition-colors duration-200 hover:bg-fg/4"
         >
           <ChevronRightIcon className="size-4 text-fg-muted transition-transform duration-300 ease-spring group-hover/rail:translate-x-0.5 group-hover/rail:text-fg" />
-          <CountBadge count={count} className={tone.count} />
-          <span className="font-display text-lg leading-none whitespace-nowrap [writing-mode:vertical-rl]">
+          {/* The name comes first in the DOM (with a space before the count), so the button's
+              text reads "Backlog 3", as its label does; `order` still shows the count on top. */}
+          <span className="order-last font-display text-lg leading-none whitespace-nowrap [writing-mode:vertical-rl]">
             {label}
-          </span>
+          </span>{" "}
+          <CountBadge count={count} className={tone.count} />
         </button>
       ) : (
         // Fixed minimum width: while the column slides open, cards are revealed, not squeezed.
@@ -116,7 +119,7 @@ function CountBadge({ count, className }: Readonly<{ count: number; className: s
       key={count}
       initial={{ scale: 1.35, opacity: 0.5 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 600, damping: 22 }}
+      transition={springs.pop}
       className={cn(
         "min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums",
         className,

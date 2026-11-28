@@ -5,7 +5,15 @@ export function EmptyState({
   title,
   body,
   action,
-}: Readonly<{ illustration: ReactNode; title: string; body: string; action?: ReactNode }>) {
+  heading: Heading = "h2",
+}: Readonly<{
+  illustration: ReactNode;
+  title: string;
+  body: string;
+  action?: ReactNode;
+  /** h1 when the empty state is the whole page (offline, not found, a crashed view). */
+  heading?: "h1" | "h2";
+}>) {
   return (
     <div className="mx-auto flex max-w-sm animate-fade-up flex-col items-center px-6 py-16 text-center">
       <div className="relative mb-6">
@@ -15,7 +23,7 @@ export function EmptyState({
         />
         <div className="animate-float">{illustration}</div>
       </div>
-      <h2 className="text-3xl text-fg">{title}</h2>
+      <Heading className="text-3xl text-fg">{title}</Heading>
       <p className="mt-2 text-sm text-fg-secondary">{body}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { APP_VIEWS } from "@/lib/routes";
 import { useUi } from "@/lib/stores/ui";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -10,8 +12,24 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-/** ⌘K / Ctrl+K toggles the command palette anywhere; N opens quick add when not typing. */
+/** A dialog or popover is open: the drawer, a palette, Settings, or focus is in a panel. */
+function isInOverlay(target: EventTarget | null): boolean {
+  const { palette, drawerTaskId, settingsOpen } = useUi.getState();
+  return (
+    palette !== null ||
+    drawerTaskId !== null ||
+    settingsOpen ||
+    (target instanceof Element && target.closest('[role="dialog"]') !== null)
+  );
+}
+
+/**
+ * ⌘K / Ctrl+K toggles the command palette anywhere. When not typing: N opens quick add, and
+ * 1 / 2 / 3 switch to Board / Week / Month (unless a dialog is open over the view).
+ */
 export function GlobalShortcuts() {
+  const router = useRouter();
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const ui = useUi.getState();
@@ -29,12 +47,19 @@ export function GlobalShortcuts() {
       if (event.key.toLowerCase() === "n" && !ui.palette) {
         event.preventDefault();
         ui.openPalette("create");
+        return;
+      }
+
+      const view = APP_VIEWS.find((candidate) => candidate.shortcut === event.key);
+      if (view && !isInOverlay(event.target)) {
+        event.preventDefault();
+        router.push(view.href);
       }
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [router]);
 
   return null;
 }

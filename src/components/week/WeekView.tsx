@@ -16,7 +16,7 @@ import { WeekIllustration } from "@/components/empty/illustrations";
 import { LoadError } from "@/components/empty/LoadError";
 import { Button } from "@/components/ui/Button";
 import { PlusIcon } from "@/components/ui/icons";
-import { useWeekStartsOn } from "@/lib/client/settings";
+import { useWeekStart } from "@/lib/client/settings";
 import { useTasks } from "@/lib/client/tasks";
 import {
   dayKey,
@@ -37,7 +37,8 @@ const STEPS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
 export function WeekView() {
   const { data: tasks = [], isPending, isError, refetch } = useTasks();
-  const weekStartsOn = useWeekStartsOn();
+  const { weekStartsOn, settled } = useWeekStart();
+  const loading = isPending || !settled;
   const now = useNow();
   const focus = useCalendar((state) => state.focus);
   const setFocus = useCalendar((state) => state.setFocus);
@@ -85,9 +86,12 @@ export function WeekView() {
         unit="week"
         onStep={step}
         onToday={() => setFocus(null)}
-        note={isPending ? undefined : count === 1 ? "1 task" : `${count} tasks`}
+        note={loading ? undefined : count === 1 ? "1 task" : `${count} tasks`}
       />
-      {!isPending && shown.length === 0 && unscheduled.length === 0 ? (
+      {loading ? (
+        // Holds the tray's place (its usual height), so the days don't jump down when it loads.
+        <div aria-hidden className="mx-5 mb-4 h-28.5 skeleton rounded-2xl md:mx-8" />
+      ) : shown.length === 0 && unscheduled.length === 0 ? (
         <EmptyState
           illustration={<WeekIllustration />}
           title="A wide-open week"
@@ -105,28 +109,29 @@ export function WeekView() {
           }
         />
       ) : (
-        !isPending && <UnscheduledTray tasks={unscheduled} />
+        <UnscheduledTray tasks={unscheduled} />
       )}
       <div className="flex flex-col gap-2.5 px-5 pb-6 md:px-8 xl:grid xl:grid-cols-7 xl:gap-2.5">
-        {days.map((day, index) =>
-          isPending ? (
-            <div
-              key={day.toISOString()}
-              aria-hidden
-              className="h-20 skeleton rounded-2xl xl:h-80"
-              style={{ animationDelay: `${index * 80}ms` }}
-            />
-          ) : (
-            <WeekDay
-              key={day.toISOString()}
-              day={day}
-              entries={entries.get(dayKey(day)) ?? []}
-              today={isSameDay(day, now)}
-              past={isBefore(day, today)}
-              onAdd={() => openPalette("create", { dueOn: dayKey(day) })}
-            />
-          ),
-        )}
+        {loading
+          ? // Keyed by position: placeholders never move, whichever day the week starts on.
+            Array.from({ length: 7 }, (_, index) => (
+              <div
+                key={index}
+                aria-hidden
+                className="h-20 skeleton rounded-2xl xl:h-80"
+                style={{ animationDelay: `${index * 80}ms` }}
+              />
+            ))
+          : days.map((day) => (
+              <WeekDay
+                key={day.toISOString()}
+                day={day}
+                entries={entries.get(dayKey(day)) ?? []}
+                today={isSameDay(day, now)}
+                past={isBefore(day, today)}
+                onAdd={() => openPalette("create", { dueOn: dayKey(day) })}
+              />
+            ))}
       </div>
     </CalendarDnd>
   );

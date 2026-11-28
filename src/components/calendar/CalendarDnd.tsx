@@ -20,13 +20,14 @@ import {
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BodyPortal } from "@/components/ui/BodyPortal";
+import { handleArrowFocus } from "@/lib/arrow-focus";
 import type { Task } from "@/lib/domain/task";
 import { springs } from "@/lib/motion";
 import { TaskChip } from "./TaskChip";
 
 const SCREEN_READER_INSTRUCTIONS = {
   draggable:
-    "Press Enter to open this task. To move it to another day, press Space to pick it up, use the arrow keys to choose a day, then press Space again to drop it. Press Escape to cancel.",
+    "Arrow keys move between tasks. Press Enter to open this task. To move it to another day, press Space to pick it up, use the arrow keys to choose a day, then press Space again to drop it. Press Escape to cancel.",
 };
 
 // The pointer decides while it's there; keyboard drags have none, so use overlap instead.
@@ -148,7 +149,10 @@ export function CalendarDnd({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      {children}
+      {/* Arrow keys move focus between tasks, except while one is lifted (then they move it). */}
+      <div className="contents" onKeyDown={activeId ? undefined : handleArrowFocus}>
+        {children}
+      </div>
       <BodyPortal>
         {/* No drop animation: the chip re-mounts on its new day with its own entrance. */}
         <DragOverlay dropAnimation={null}>

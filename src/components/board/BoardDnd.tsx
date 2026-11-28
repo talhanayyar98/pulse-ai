@@ -27,11 +27,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TaskCard } from "@/components/task/TaskCard";
 import { BodyPortal } from "@/components/ui/BodyPortal";
+import { handleArrowFocus } from "@/lib/arrow-focus";
 import { orderAtIndex, type Task } from "@/lib/domain/task";
 import { TASK_STATUS_LABEL, TASK_STATUSES, type TaskStatus } from "@/lib/domain/task-status";
 import { springs } from "@/lib/motion";
+import { celebrateFrom } from "@/lib/stores/celebrations";
 import { BoardColumn, COLUMN_DROP_PREFIX, type ColumnFold } from "./BoardColumn";
-import { SortableTaskCard } from "./SortableTaskCard";
+import { findTaskCard, SortableTaskCard } from "./SortableTaskCard";
 
 type ColumnIds = Record<TaskStatus, string[]>;
 
@@ -63,9 +65,20 @@ function columnOf(columns: ColumnIds, id: UniqueIdentifier): TaskStatus | null {
   );
 }
 
+/** How long a dropped card takes to glide into its slot. */
+const DROP_MS = 260;
+
+/** A card dropped on Done bursts into confetti as it settles into its slot. */
+function celebrateLanding(taskId: string) {
+  window.setTimeout(() => {
+    const card = findTaskCard(taskId);
+    if (card) celebrateFrom(card);
+  }, DROP_MS * 0.75);
+}
+
 const SCREEN_READER_INSTRUCTIONS = {
   draggable:
-    "Press Enter to open this task. To move it, press Space to pick it up, use the arrow keys to move it within or between columns, then press Space again to drop it. Press Escape to cancel.",
+    "Arrow keys move between tasks. Press Enter to open this task. To move it, press Space to pick it up, use the arrow keys to move it within or between columns, then press Space again to drop it. Press Escape to cancel.",
 };
 
 export interface BoardDndProps {
@@ -246,12 +259,13 @@ export function BoardDnd({
 
     const neighbours = ids.filter((id) => id !== activeId).flatMap((id) => tasksById.get(id) ?? []);
     onMove(activeId, status, orderAtIndex(neighbours, index));
+    if (status === "done" && task.status !== "done") celebrateLanding(activeId);
   }
 
   const dropAnimation: DropAnimation | null = reduceMotion
     ? null
     : {
-        duration: 260,
+        duration: DROP_MS,
         easing: "cubic-bezier(0.2, 0.9, 0.25, 1.15)",
         sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.4" } } }),
       };
@@ -269,7 +283,11 @@ export function BoardDnd({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDrag(null)}
     >
-      <div className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:overflow-visible">
+      {/* Arrow keys move focus between cards, except while one is lifted (then they move it). */}
+      <div
+        onKeyDown={drag ? undefined : handleArrowFocus}
+        className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:overflow-visible"
+      >
         {TASK_STATUSES.map((status) => {
           const ids = columnIds[status];
           return (
@@ -285,7 +303,7 @@ export function BoardDnd({
                 <CardSkeletons />
               ) : (
                 <>
-                  <ul className="flex flex-col gap-2">
+                  <ul data-focus-group="column" className="flex flex-col gap-2">
                     {ids.flatMap((id, index) => {
                       const task = tasksById.get(id);
                       return task ? <SortableTaskCard key={id} task={task} index={index} /> : [];

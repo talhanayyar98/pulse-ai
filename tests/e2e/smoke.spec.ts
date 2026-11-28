@@ -132,7 +132,9 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await addSubtask.press("Enter");
     await addSubtask.fill("Bring a bag");
     await addSubtask.press("Enter");
-    await expect(drawer.getByRole("checkbox")).toHaveCount(2);
+    await expect(
+      drawer.getByRole("region", { name: "Subtasks" }).getByRole("checkbox"),
+    ).toHaveCount(2);
     await expect(dueTime.getByRole("combobox", { name: "Hour" })).toHaveValue("9");
     await expect(dueTime.getByRole("combobox", { name: "Minute" })).toHaveValue("15");
 
@@ -191,6 +193,34 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     ).toBeVisible();
     await expect(column("Done").getByRole("button", { name: /Water the plants/ })).toBeVisible();
     await expect(column("To Do").getByRole("listitem")).toHaveCount(0);
+  });
+
+  await test.step("arrow keys move focus between cards; 1, 2 and 3 switch views", async () => {
+    const inProgress = column("In Progress").getByRole("listitem");
+    const card = (index: number) => inProgress.nth(index).getByRole("button");
+    await expect(inProgress).toHaveCount(2);
+
+    await card(0).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(card(1)).toBeFocused();
+    // The last card of a column: down goes nowhere.
+    await page.keyboard.press("ArrowDown");
+    await expect(card(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(column("Done").getByRole("button", { name: /Water the plants/ })).toBeFocused();
+    // Back at the same position (the top): To Do is empty, so left stops in In Progress.
+    await page.keyboard.press("ArrowLeft");
+    await expect(card(0)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(card(0)).toBeFocused();
+
+    await page.keyboard.press("2");
+    await expect(page).toHaveURL(/\/week$/);
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/month$/);
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/\/board$/);
+    await expect(inProgress).toHaveCount(2);
   });
 
   await test.step("Done collapses tasks completed more than a week ago", async () => {
@@ -329,6 +359,7 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       where.getByRole("button", { name: /Pick up the dry cleaning/ });
     const drawer = page.getByRole("dialog", { name: "Task details" });
     const status = drawer.getByRole("combobox", { name: "Status" });
+    const complete = drawer.getByRole("checkbox", { name: "Complete" });
     const nextWeek = page.getByRole("button", { name: "Next week" });
     const thisWeek = page.getByRole("button", { name: "Today" });
 
@@ -347,16 +378,20 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await thisWeek.click();
 
     await dryCleaning(today).click();
-    await status.selectOption("done");
+    await expect(complete).toHaveAttribute("aria-checked", "false");
+    await complete.click();
+    await expect(complete).toHaveAttribute("aria-checked", "true");
+    await expect(status).toHaveValue("done");
     await expect(page.getByRole("status").filter({ hasText: "Next one:" })).toBeVisible();
     await page.keyboard.press("Escape");
     await nextWeek.click();
     await expect(dryCleaning(inAWeek)).toHaveAttribute("aria-roledescription", "draggable task");
     await thisWeek.click();
 
-    // Reopening takes the untouched next occurrence back.
+    // Reopening (unticking Complete) takes the untouched next occurrence back.
     await dryCleaning(today).click();
-    await status.selectOption("todo");
+    await complete.click();
+    await expect(status).toHaveValue("todo");
     await page.keyboard.press("Escape");
     await nextWeek.click();
     await expect(dryCleaning(inAWeek)).toHaveAccessibleName(/^Upcoming: /);
@@ -486,6 +521,16 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     const response = await page.request.get(href ?? "");
     expect(response.ok()).toBe(true);
     expect(await response.json()).toMatchObject({ display: "standalone", start_url: "/board" });
+  });
+
+  await test.step("an unknown address shows the not-found page, with a way back", async () => {
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "This page wandered off" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Back to the board" }).click();
+    await expect(page).toHaveURL(/\/board$/);
   });
 
   await test.step("service worker installs and controls the page", async () => {

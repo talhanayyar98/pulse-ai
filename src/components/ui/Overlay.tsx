@@ -5,6 +5,7 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "rea
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/hooks/use-is-client";
+import { springs } from "@/lib/motion";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,13 +22,13 @@ const PANEL_MOTION: Record<"dialog" | "drawer", HTMLMotionProps<"div">> = {
     initial: { opacity: 0, y: -16, scale: 0.96, filter: "blur(8px)" },
     animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
     exit: { opacity: 0, y: -8, scale: 0.97, filter: "blur(4px)" },
-    transition: { type: "spring", stiffness: 460, damping: 34 },
+    transition: springs.dialog,
   },
   drawer: {
     initial: { x: "100%", opacity: 0.6 },
     animate: { x: 0, opacity: 1 },
     exit: { x: "100%", opacity: 0.6 },
-    transition: { type: "spring", stiffness: 340, damping: 36 },
+    transition: springs.drawer,
   },
 };
 

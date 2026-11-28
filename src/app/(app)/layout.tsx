@@ -14,6 +14,7 @@ import { SessionGuard } from "@/components/shell/SessionGuard";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { SyncNotices } from "@/components/shell/SyncNotices";
 import { TaskDrawer } from "@/components/task/TaskDrawer";
+import { Celebrations } from "@/components/ui/Celebrations";
 import { Toaster } from "@/components/ui/Toaster";
 
 export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -51,6 +52,7 @@ export default function AppLayout({ children }: Readonly<{ children: ReactNode }
       <SettingsDialog />
       <PushPrompt />
       <Toaster />
+      <Celebrations />
     </>
   );
 }

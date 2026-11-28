@@ -9,6 +9,7 @@ import type { NotificationView } from "@/lib/client/notifications";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/hooks/use-is-client";
 import { useNow } from "@/lib/hooks/use-now";
+import { springs } from "@/lib/motion";
 import { useNotificationState } from "@/lib/stores/notifications";
 import { useUi } from "@/lib/stores/ui";
 import { NotificationItem } from "./NotificationItem";
@@ -120,7 +121,7 @@ function PanelBody({ id, placement, items, fresh, anchorRef, onClose }: Notifica
       initial={{ opacity: 0, scale: 0.94, y: -8, filter: "blur(6px)" }}
       animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
       exit={{ opacity: 0, scale: 0.96, y: -6, filter: "blur(4px)" }}
-      transition={{ type: "spring", stiffness: 480, damping: 34 }}
+      transition={springs.dialog}
       className={cn(
         "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-lift outline-none",
         PLACEMENT[placement],

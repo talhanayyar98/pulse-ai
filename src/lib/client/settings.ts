@@ -26,6 +26,19 @@ export function useWeekStartsOn(): WeekStartsOn {
   return useSettings().weekStartsOn;
 }
 
+/**
+ * The first day of the week, and whether it's known yet. The calendars show their loading
+ * state until it is, rather than laying the days out twice (a jump for anyone whose weeks
+ * don't start on the default day). A failed load settles on the default.
+ */
+export function useWeekStart(): { weekStartsOn: WeekStartsOn; settled: boolean } {
+  const query = useSettingsQuery();
+  return {
+    weekStartsOn: (query.data ?? DEFAULT_SETTINGS).weekStartsOn,
+    settled: query.data !== undefined || query.isError,
+  };
+}
+
 /** For code outside React rendering (event handlers that read the latest value). */
 export function cachedSettings(queryClient: QueryClient): Settings {
   return queryClient.getQueryData<Settings>(settingsKey) ?? DEFAULT_SETTINGS;

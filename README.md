@@ -75,9 +75,16 @@ Integration and e2e tests need MongoDB running. First Playwright run on a new ma
 | -------------------------- | ------------------- | --------------------- | ----------------------------------------------------------------- |
 | New task                   | **New task** button | Round **+** button    | `N`                                                               |
 | Search tasks, switch views | **Search** button   | Search icon           | `⌘K` / `Ctrl+K`                                                   |
+| Switch views               | Sidebar             | Bottom bar            | `1` Board, `2` Week, `3` Month                                    |
+| Move between tasks         |                     |                       | Arrow keys on a focused card (see below)                          |
 | Open a task                | Click the card      | Tap the card          | `Tab` to the card, `Enter`                                        |
 | Move or reorder a task     | Drag the card       | Long-press, then drag | `Space` to lift, arrows to move, `Space` to drop, `Esc` to cancel |
+| Complete a task            | Drag it to **Done** | Long-press, then drag | As above, or **Complete** in the task drawer                      |
 | Close the palette / drawer | Click outside       | Tap outside           | `Esc`                                                             |
+
+**Arrow keys** move focus between tasks once one is focused (`Tab` to it): `↑` `↓` within a column, `←` `→` to the next column that has tasks, at the same position or the nearest one. They work the same in Week and Month, with days in place of columns; in Week, the **Unscheduled** tray runs left to right, and `↓` goes from it to the first day with tasks. While a task is lifted with `Space`, the arrows move it instead. `1` `2` `3` work anywhere except while typing or with a dialog open; the sidebar shows them next to each view.
+
+**Completing a task** (the round **Complete** check at the top of the task drawer, choosing Done in its status menu, or dropping a card on **Done**) sets off a small burst of confetti. Unticking **Complete** reopens the task in **To Do**.
 
 **Quick add** (`N` or **New task**) takes a title, then a due date and priority by click: **Today**, **Tomorrow**, **Next week** or any date from the picker, an optional time (**Add time**), and Low / Medium / High / Urgent. A line at the bottom sums up what will be added. Typing still works too: `#label` adds a label and `!low` / `!med` / `!high` / `!urgent` sets the priority, e.g. `Pay rent #home !urgent`; each turns into a chip once you type the space after it. New tasks can't be due on a day that has passed (or at a time already gone today).
 
@@ -219,7 +226,7 @@ Pulse keeps your tasks on the device, so the installed app opens and works witho
 
 The whole palette ("Atelier") lives in one place: the `@theme` block in [`src/app/globals.css`](src/app/globals.css). Warm ivory paper with white cards, navy navigation chrome (sidebar and mobile bars, with a brass marker on the current view), and terracotta for the brand and primary actions (`bg-cta`). Each board column has its own hue and tint: slate for Backlog, blue for To Do, ochre for In Progress, green for Done. Amber marks due soon and high priority; rose marks overdue and urgent. Labels pick one of six muted hues from their name. Headings, column titles, the logo and calendar dates use Fraunces (variable, with its "soft" axis turned halfway up); everything else uses Inter, task titles included (dense user text reads best in a sans). `tests/unit/tokens.test.ts` fails if a change breaks WCAG AA contrast (text on paper, tints, navy and coloured badges, plus a visible focus ring) or drifts from the values the manifest and icons use (`src/lib/theme.ts`).
 
-Motion respects the system's reduced-motion setting: CSS animations collapse to their end state and Motion skips transform animations.
+Motion: springs share a few presets in [`src/lib/motion.ts`](src/lib/motion.ts) (snappy indicators, button presses, popping counts, dialogs, the drawer), so every interaction moves alike. The system's reduced-motion setting is respected: CSS animations collapse to their end state, Motion skips transform animations, and the confetti is left out altogether.
 
 ## Install on macOS
 
@@ -247,6 +254,24 @@ Notes for Safari:
 ### Check installability
 
 In Chrome DevTools → **Application** → **Manifest**, the **Installability** section should list no errors. (Lighthouse no longer has a PWA category; this panel is the source of truth.)
+
+### Lighthouse
+
+The views need a signed-in session, so audit a production build in a signed-in Chrome: DevTools → **Lighthouse** → Performance, Accessibility, Best practices and SEO. Use an incognito window (extensions skew the numbers), sign in there first, and take the median of a few runs.
+
+Results on 28 November 2026 (Lighthouse 13.6, median of three runs each):
+
+| View  | Desktop | Mobile | Accessibility | Best practices | SEO |
+| ----- | ------- | ------ | ------------- | -------------- | --- |
+| Board | 100     | 99     | 100           | 100            | 100 |
+| Week  | 100     | 98–99  | 100           | 100            | 100 |
+| Month | 100     | 98     | 100           | 100            | 100 |
+
+What kept it there:
+
+- **Entrances start at 1% opacity, not 0.** Chrome doesn't count an invisible element as painted until a fade on it ends, so a fade from 0 pushed every page's Largest Contentful Paint back by the whole entrance (mobile LCP 5.1 s → 0.9 s).
+- **Week and Month wait for the week's first day** before laying out the days, and their loading placeholders don't depend on it. Before, an account whose weeks start on Sunday saw the grid redrawn a column over once settings arrived (Month CLS 0.38 → 0.001). Week also holds the **Unscheduled** tray's place while it loads.
+- **The Markdown renderer loads on demand**, the first time a description is shown; it was the biggest library on every page. The service worker still precaches it, so descriptions render offline.
 
 ### Reset the app during development
 
