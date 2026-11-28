@@ -19,6 +19,7 @@ export function WeekDay({
   day: Date;
   entries: readonly CalendarEntry[];
   today: boolean;
+  /** Before today: shown dimmed, and no new tasks can be added to it. */
   past: boolean;
   onAdd: () => void;
 }>) {
@@ -54,7 +55,7 @@ export function WeekDay({
           </span>
           <span
             className={cn(
-              "font-display text-3xl leading-none tracking-wide",
+              "font-display text-3xl leading-none",
               past && !today ? "text-fg-muted" : "text-fg",
             )}
           >
@@ -66,16 +67,19 @@ export function WeekDay({
             Today
           </span>
         )}
-        <button
-          type="button"
-          aria-label={`Add a task on ${name}`}
-          title="Add a task on this day"
-          onClick={onAdd}
-          // With a mouse on a wide screen it appears on hover or focus; elsewhere it's always there.
-          className="ml-auto grid size-7 place-items-center rounded-lg text-fg-muted transition-[opacity,background-color,color] duration-200 hover:bg-fg/6 hover:text-fg pointer-fine:xl:opacity-0 pointer-fine:xl:group-hover/day:opacity-100 pointer-fine:xl:focus-visible:opacity-100"
-        >
-          <PlusIcon className="size-4" />
-        </button>
+        {/* New tasks start today or later: days gone by take drops, not new tasks. */}
+        {!past && (
+          <button
+            type="button"
+            aria-label={`Add a task on ${name}`}
+            title="Add a task on this day"
+            onClick={onAdd}
+            // With a mouse on a wide screen it appears on hover or focus; elsewhere it's always there.
+            className="ml-auto grid size-7 place-items-center rounded-lg text-fg-muted transition-[opacity,background-color,color] duration-200 hover:bg-fg/6 hover:text-fg pointer-fine:xl:opacity-0 pointer-fine:xl:group-hover/day:opacity-100 pointer-fine:xl:focus-visible:opacity-100"
+          >
+            <PlusIcon className="size-4" />
+          </button>
+        )}
       </header>
       {entries.length > 0 ? (
         <ul className="flex flex-col gap-1.5 px-2 pb-2">

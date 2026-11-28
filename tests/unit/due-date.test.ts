@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueToInputs, formatDue, inputsToDue } from "@/lib/due-date";
+import { dueToInputs, formatDue, inputsToDue, suggestedTime } from "@/lib/due-date";
 
 // vitest.config.ts pins TZ=Europe/London so local-time conversions are deterministic.
 const now = new Date("2026-12-02T12:00:00.000Z"); // Wednesday
@@ -37,10 +37,10 @@ describe("inputsToDue / dueToInputs", () => {
 describe("formatDue", () => {
   const at = (iso: string, allDay = false) => formatDue({ dueAt: iso, allDay }, now);
 
-  it("uses relative words near today", () => {
-    expect(at("2026-12-02T14:30:00.000Z")).toBe("Today 14:30");
+  it("uses relative words near today, and a 12-hour clock", () => {
+    expect(at("2026-12-02T14:30:00.000Z")).toBe("Today 2:30 PM");
     expect(at("2026-12-03T00:00:00.000Z", true)).toBe("Tomorrow");
-    expect(at("2026-12-01T08:00:00.000Z")).toBe("Yesterday 08:00");
+    expect(at("2026-12-01T08:00:00.000Z")).toBe("Yesterday 8:00 AM");
   });
 
   it("uses the weekday within the next week, then dates", () => {
@@ -54,9 +54,29 @@ describe("formatDue", () => {
   });
 
   it("can word it in another time zone", () => {
-    // 01:30 on Thu 3 Dec in London is still Wed 2 Dec, 20:30, in New York.
+    // 1:30 AM on Thu 3 Dec in London is still Wed 2 Dec, 8:30 PM, in New York.
     const late = { dueAt: "2026-12-03T01:30:00.000Z", allDay: false };
-    expect(formatDue(late, now)).toBe("Tomorrow 01:30");
-    expect(formatDue(late, now, "America/New_York")).toBe("Today 20:30");
+    expect(formatDue(late, now)).toBe("Tomorrow 1:30 AM");
+    expect(formatDue(late, now, "America/New_York")).toBe("Today 8:30 PM");
+  });
+
+  it("writes midnight and noon as 12 AM and 12 PM", () => {
+    expect(at("2026-12-02T12:00:00.000Z")).toBe("Today 12:00 PM");
+    expect(at("2026-12-03T00:05:00.000Z")).toBe("Tomorrow 12:05 AM");
+  });
+});
+
+describe("suggestedTime", () => {
+  it("is the next full hour today", () => {
+    expect(suggestedTime("2026-12-02", new Date("2026-12-02T14:20:00.000Z"))).toBe("15:00");
+  });
+
+  it("is the day's last minute late in the evening", () => {
+    expect(suggestedTime("2026-12-02", new Date("2026-12-02T23:10:00.000Z"))).toBe("23:59");
+  });
+
+  it("is 9 AM on any other day", () => {
+    expect(suggestedTime("2026-12-05", now)).toBe("09:00");
+    expect(suggestedTime("", now)).toBe("09:00");
   });
 });

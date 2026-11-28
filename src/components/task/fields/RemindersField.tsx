@@ -1,12 +1,13 @@
 "use client";
 
-import { addHours, format, isValid, parse, startOfHour } from "date-fns";
+import { addHours, format, startOfHour } from "date-fns";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { PushNotice } from "@/components/notifications/PushNotice";
 import { OffsetToggles } from "@/components/reminders/OffsetToggles";
 import { Button } from "@/components/ui/Button";
 import { PlusIcon, XIcon } from "@/components/ui/icons";
+import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useReminderPolicy } from "@/lib/client/reminders";
 import {
   type AbsoluteReminder,
@@ -18,6 +19,7 @@ import {
   toggleOffset,
 } from "@/lib/domain/reminders";
 import type { Task, TaskPatch } from "@/lib/domain/task";
+import { inputsToDue } from "@/lib/due-date";
 import { useNow } from "@/lib/hooks/use-now";
 import { ALL_DAY_PRESETS, formatReminderTime, TIMED_PRESETS } from "@/lib/reminder-label";
 
@@ -101,8 +103,13 @@ function Summary({ task, upcoming }: Readonly<{ task: Task; upcoming: Date[] }>)
   );
 }
 
-/** `<input type="datetime-local">` speaks "yyyy-MM-ddTHH:mm" in local time. */
-const LOCAL_INPUT = "yyyy-MM-dd'T'HH:mm";
+type Moment = { date: string; time: string };
+
+/** The next full hour, as date and time inputs speak it (local time). */
+function nextHour(): Moment {
+  const at = addHours(startOfHour(new Date()), 1);
+  return { date: format(at, "yyyy-MM-dd"), time: format(at, "HH:mm") };
+}
 
 function SetTimeReminders({
   rules,
@@ -115,7 +122,7 @@ function SetTimeReminders({
   onAdd: (at: Date) => void;
   onRemove: (id: string) => void;
 }>) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Moment | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const now = useNow();
   /** Closes the form and puts focus back where it opened, so Escape still reaches the drawer. */
@@ -123,10 +130,9 @@ function SetTimeReminders({
     flushSync(() => setDraft(null));
     addButton.current?.focus();
   }
-  // Every field is in the input's format, so the reference date fills in nothing.
-  const at = draft ? parse(draft, LOCAL_INPUT, new Date(0)) : null;
-  const inFuture = (date: Date | null): date is Date =>
-    date !== null && isValid(date) && date > now;
+  const dueAt = draft ? inputsToDue(draft.date, draft.time).dueAt : null;
+  const at = dueAt ? new Date(dueAt) : null;
+  const inFuture = (date: Date | null): date is Date => date !== null && date > now;
 
   return (
     <div className="flex w-full flex-col items-start gap-2">
@@ -159,7 +165,7 @@ function SetTimeReminders({
           type="button"
           disabled={!canAdd}
           title={canAdd ? undefined : `At most ${MAX_REMINDERS} reminders`}
-          onClick={() => setDraft(format(addHours(startOfHour(new Date()), 1), LOCAL_INPUT))}
+          onClick={() => setDraft(nextHour())}
           className="flex items-center gap-1 rounded-lg py-1 text-xs font-medium text-info transition-colors hover:text-fg disabled:text-fg-muted"
         >
           <PlusIcon className="size-3.5" />
@@ -177,12 +183,19 @@ function SetTimeReminders({
           }}
         >
           <input
-            type="datetime-local"
-            aria-label="Remind me at"
+            type="date"
+            aria-label="Reminder date"
             autoFocus
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            required
+            min={format(now, "yyyy-MM-dd")}
+            value={draft.date}
+            onChange={(event) => setDraft({ ...draft, date: event.target.value })}
             className="field tabular-nums"
+          />
+          <TimeSelect
+            label="Reminder time"
+            value={draft.time}
+            onChange={(time) => setDraft({ ...draft, time })}
           />
           <Button type="submit" size="sm" variant="primary" disabled={!inFuture(at)}>
             Add

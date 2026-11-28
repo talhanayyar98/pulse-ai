@@ -37,6 +37,8 @@ export function BoardView() {
     [tasks, filters, now, weekStartsOn],
   );
   const [showOlderDone, setShowOlderDone] = useState(false);
+  // Backlog starts folded into a rail each visit; a click slides it open.
+  const [backlogOpen, setBacklogOpen] = useState(false);
   const olderDone = useMemo(
     () => splitDoneTasks(tasksInColumn(visible, "done"), now).older,
     [visible, now],
@@ -67,6 +69,7 @@ export function BoardView() {
       <BoardDnd
         columns={columns}
         loading={isPending}
+        folds={{ backlog: { open: backlogOpen, onToggle: () => setBacklogOpen((open) => !open) } }}
         onMove={(taskId, status, order) => actions.update(taskId, { status, order })}
         renderEmpty={(status) => (
           <p className="grid h-36 animate-fade-up place-items-center rounded-xl border border-dashed border-fg/15 bg-surface/50 px-4 text-center text-sm text-fg-muted transition-colors duration-300 hover:border-fg/25 hover:text-fg-secondary">

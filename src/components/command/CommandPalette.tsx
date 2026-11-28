@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { NAV_ITEMS } from "@/components/shell/nav";
@@ -10,28 +9,30 @@ import { Kbd } from "@/components/ui/Kbd";
 import { Overlay } from "@/components/ui/Overlay";
 import { cn } from "@/lib/cn";
 import { useTaskActions, useTasks } from "@/lib/client/tasks";
-import { parseDayKey } from "@/lib/domain/calendar";
 import { parseQuickAdd } from "@/lib/domain/quick-add";
-import { inputsToDue } from "@/lib/due-date";
 import { labelTone } from "@/lib/label-tone";
 import { TASK_STATUS_LABEL } from "@/lib/domain/task-status";
-import { type PaletteMode, useUi } from "@/lib/stores/ui";
+import { useUi } from "@/lib/stores/ui";
 import { useToasts } from "@/lib/stores/toasts";
+import { QuickAdd } from "./QuickAdd";
 
+/** ⌘K searches tasks and views ("search"); N opens quick add ("create"). */
 export function CommandPalette() {
   const mode = useUi((state) => state.palette);
   const session = useUi((state) => state.paletteSession);
+  const dueOn = useUi((state) => state.paletteDueOn);
   const closePalette = useUi((state) => state.closePalette);
 
   return (
     <Overlay
       open={mode !== null}
       onClose={closePalette}
-      label="Command palette"
+      label={mode === "create" ? "Quick add" : "Command palette"}
       variant="dialog"
       contentKey={session}
     >
-      {mode && <PaletteBody mode={mode} onClose={closePalette} />}
+      {mode === "create" && <QuickAdd dueOn={dueOn} onClose={closePalette} />}
+      {mode === "search" && <SearchBody onClose={closePalette} />}
     </Overlay>
   );
 }
@@ -47,7 +48,8 @@ interface PaletteItem {
 
 const MAX_TASK_RESULTS = 6;
 
-function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: () => void }>) {
+/** Search tasks and views; typing a title that matches nothing offers to create it. */
+function SearchBody({ onClose }: Readonly<{ onClose: () => void }>) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const listId = useId();
@@ -56,8 +58,6 @@ function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: (
   const actions = useTaskActions();
   const openDrawer = useUi((state) => state.openDrawer);
   const openSettings = useUi((state) => state.openSettings);
-  const dueOn = useUi((state) => state.paletteDueOn);
-  const dueDay = dueOn ? parseDayKey(dueOn) : null;
   const pushToast = useToasts((state) => state.push);
 
   const parsed = parseQuickAdd(query);
@@ -82,10 +82,7 @@ function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: (
             </span>
           ))}
           {parsed.priority && <PriorityIcon priority={parsed.priority} />}
-          <span className="text-fg-muted">
-            → {TASK_STATUS_LABEL.todo}
-            {dueDay && ` · ${format(dueDay, "EEE d MMM")}`}
-          </span>
+          <span className="text-fg-muted">→ {TASK_STATUS_LABEL.todo}</span>
         </span>
       ),
       run: () => {
@@ -93,65 +90,57 @@ function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: (
           title: parsed.title,
           labels: parsed.labels,
           ...(parsed.priority ? { priority: parsed.priority } : {}),
-          ...(dueOn ? { due: inputsToDue(dueOn, "") } : {}),
         });
-        pushToast({
-          title: dueDay
-            ? `Added for ${format(dueDay, "EEE d MMM")}`
-            : `Added to ${TASK_STATUS_LABEL.todo}`,
-          tone: "success",
-        });
+        pushToast({ title: `Added to ${TASK_STATUS_LABEL.todo}`, tone: "success" });
         onClose();
       },
     });
   }
 
-  if (mode === "search") {
-    const matches = needle
-      ? tasks.filter(
-          (task) =>
-            task.title.toLowerCase().includes(needle) ||
-            task.labels.some((label) => label.toLowerCase().includes(needle)),
-        )
-      : [...tasks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    for (const task of matches.slice(0, MAX_TASK_RESULTS)) {
-      items.push({
-        id: `task-${task.id}`,
-        group: "Tasks",
-        icon: <PriorityIcon priority={task.priority} />,
-        label: task.title,
-        meta: <span className="text-fg-muted">{TASK_STATUS_LABEL[task.status]}</span>,
-        run: () => {
-          onClose();
-          openDrawer(task.id);
-        },
-      });
-    }
-    for (const view of NAV_ITEMS) {
-      if (needle && !view.label.toLowerCase().includes(needle)) continue;
-      items.push({
-        id: `nav-${view.href}`,
-        group: "Go to",
-        icon: <view.Icon className="size-4 text-fg-muted" />,
-        label: view.label,
-        run: () => {
-          onClose();
-          router.push(view.href);
-        },
-      });
-    }
-    if (!needle || "settings".includes(needle)) {
-      items.push({
-        id: "settings",
-        group: "Go to",
-        icon: <SettingsIcon className="size-4 text-fg-muted" />,
-        label: "Settings",
-        run: () => {
-          onClose();
-          openSettings();
-        },
-      });
-    }
+  const matches = needle
+    ? tasks.filter(
+        (task) =>
+          task.title.toLowerCase().includes(needle) ||
+          task.labels.some((label) => label.toLowerCase().includes(needle)),
+      )
+    : [...tasks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const task of matches.slice(0, MAX_TASK_RESULTS)) {
+    items.push({
+      id: `task-${task.id}`,
+      group: "Tasks",
+      icon: <PriorityIcon priority={task.priority} />,
+      label: task.title,
+      meta: <span className="text-fg-muted">{TASK_STATUS_LABEL[task.status]}</span>,
+      run: () => {
+        onClose();
+        openDrawer(task.id);
+      },
+    });
+  }
+  for (const view of NAV_ITEMS) {
+    if (needle && !view.label.toLowerCase().includes(needle)) continue;
+    items.push({
+      id: `nav-${view.href}`,
+      group: "Go to",
+      icon: <view.Icon className="size-4 text-fg-muted" />,
+      label: view.label,
+      run: () => {
+        onClose();
+        router.push(view.href);
+      },
+    });
+  }
+  if (!needle || "settings".includes(needle)) {
+    items.push({
+      id: "settings",
+      group: "Go to",
+      icon: <SettingsIcon className="size-4 text-fg-muted" />,
+      label: "Settings",
+      run: () => {
+        onClose();
+        openSettings();
+      },
+    });
   }
 
   const active = Math.min(activeIndex, Math.max(items.length - 1, 0));
@@ -171,27 +160,15 @@ function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: (
   return (
     <div className="overflow-hidden rounded-2xl">
       <div className="relative flex items-center gap-3 border-b border-line px-4">
-        {mode === "create" ? (
-          <span className="grid size-7 place-items-center rounded-lg bg-cta text-on-brand shadow-cta">
-            <PlusIcon className="size-4" strokeWidth={2.25} />
-          </span>
-        ) : (
-          <SearchIcon className="size-5 text-fg-muted" />
-        )}
+        <SearchIcon className="size-5 text-fg-muted" />
         <input
           data-autofocus
           role="combobox"
           aria-expanded={items.length > 0}
           aria-controls={listId}
           aria-activedescendant={items[active] ? `${listId}-${items[active].id}` : undefined}
-          aria-label={mode === "create" ? "New task" : "Search tasks and commands"}
-          placeholder={
-            mode === "search"
-              ? "Search tasks, or type to create…"
-              : dueDay
-                ? `What needs doing on ${format(dueDay, "EEEE d MMMM")}?`
-                : "What needs doing?"
-          }
+          aria-label="Search tasks and commands"
+          placeholder="Search tasks, or type to create…"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -243,9 +220,7 @@ function PaletteBody({ mode, onClose }: Readonly<{ mode: PaletteMode; onClose: (
         </ul>
       ) : (
         <p className="animate-fade-up px-4 py-6 text-center text-sm text-fg-muted">
-          {mode === "create"
-            ? "Type a title to create a task."
-            : "No matches. Keep typing to create a task."}
+          No matches. Keep typing to create a task.
         </p>
       )}
 

@@ -1,6 +1,14 @@
 "use client";
 
-import { addMonths, format, isSameDay, isSameMonth, startOfMonth } from "date-fns";
+import {
+  addMonths,
+  format,
+  isBefore,
+  isSameDay,
+  isSameMonth,
+  startOfDay,
+  startOfMonth,
+} from "date-fns";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CalendarDnd } from "@/components/calendar/CalendarDnd";
@@ -19,6 +27,7 @@ import { useNow } from "@/lib/hooks/use-now";
 import { WEEKDAY_NAME, weekdaysFrom } from "@/lib/recurrence-label";
 import { useCalendar } from "@/lib/stores/calendar";
 import { useUi } from "@/lib/stores/ui";
+import { useChipCapacity } from "./chip-capacity";
 import { MonthDay } from "./MonthDay";
 
 /** Arrow keys move a lifted task a day sideways, or a week up and down. */
@@ -35,6 +44,7 @@ export function MonthView() {
   const onDrop = useCalendarDrop();
   /** The day whose tasks are listed under the grid on narrow screens. */
   const [picked, setPicked] = useState<DayKey | null>(null);
+  const [grid, setGrid] = useState<HTMLDivElement | null>(null);
 
   const focusKey = focus ?? dayKey(now);
   const anchor = useMemo(() => parseDayKey(focusKey) ?? new Date(), [focusKey]);
@@ -46,6 +56,7 @@ export function MonthView() {
   );
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const targets = useMemo(() => days.map((day) => dayTarget(dayKey(day))), [days]);
+  const maxChips = useChipCapacity(grid, weeks.length);
 
   if (isError) return <LoadError onRetry={() => void refetch()} />;
 
@@ -62,6 +73,7 @@ export function MonthView() {
     .flatMap((day) => entries.get(dayKey(day)) ?? [])
     .filter((entry) => entry.kind === "task").length;
   const empty = !isPending && [...entries.values()].every((list) => list.length === 0);
+  const today = startOfDay(now);
   const addOn = (day: Date) => openPalette("create", { dueOn: dayKey(day) });
 
   return (
@@ -85,8 +97,9 @@ export function MonthView() {
         note={isPending ? undefined : count === 1 ? "1 task" : `${count} tasks`}
       />
 
-      <div className="relative mx-5 mb-6 md:mx-8">
-        <div className="overflow-hidden rounded-2xl border-t border-l border-line bg-surface/30 shadow-card">
+      {/* Wide screens: the grid takes the rest of the window's height, weeks sharing it equally. */}
+      <div className="relative mx-5 mb-6 md:mx-8 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <div className="overflow-hidden rounded-2xl border-t border-l border-line bg-surface/30 shadow-card lg:flex lg:flex-1 lg:flex-col">
           <div aria-hidden className="grid grid-cols-7 border-b border-line bg-sunken/60">
             {weekdaysFrom(weekStartsOn).map((weekday) => (
               <span
@@ -98,13 +111,13 @@ export function MonthView() {
               </span>
             ))}
           </div>
-          <div className="grid grid-cols-7">
+          <div ref={setGrid} className="grid grid-cols-7 lg:min-h-0 lg:flex-1 lg:auto-rows-fr">
             {days.map((day) =>
               isPending ? (
                 <div
                   key={day.toISOString()}
                   aria-hidden
-                  className="min-h-14 border-r border-b border-line p-1.5 lg:min-h-32"
+                  className="min-h-14 border-r border-b border-line p-1.5 lg:min-h-0"
                 >
                   <div className="h-4 w-1/2 skeleton rounded" />
                 </div>
@@ -115,7 +128,9 @@ export function MonthView() {
                   entries={entries.get(dayKey(day)) ?? []}
                   inMonth={isSameMonth(day, anchor)}
                   today={isSameDay(day, now)}
+                  past={isBefore(day, today)}
                   selected={isSameDay(day, selected)}
+                  maxChips={maxChips}
                   onAdd={() => addOn(day)}
                   onSelect={() => setPicked(dayKey(day))}
                   onShowAll={() => {
@@ -137,10 +152,12 @@ export function MonthView() {
         >
           <header className="mb-2 flex items-center justify-between gap-3">
             <h2 className="text-2xl leading-none">{format(selected, "EEEE d MMMM")}</h2>
-            <Button size="sm" onClick={() => addOn(selected)}>
-              <PlusIcon className="size-4" />
-              Add
-            </Button>
+            {!isBefore(selected, today) && (
+              <Button size="sm" onClick={() => addOn(selected)}>
+                <PlusIcon className="size-4" />
+                Add
+              </Button>
+            )}
           </header>
           {selectedEntries.length > 0 ? (
             <ul key={dayKey(selected)} className="flex flex-col gap-1.5">

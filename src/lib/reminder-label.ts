@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { CLOCK } from "@/lib/clock";
 import type { OffsetReminder, ReminderUnit } from "@/lib/domain/reminders";
 
 export type OffsetPreset = Pick<OffsetReminder, "amount" | "unit">;
@@ -65,7 +66,7 @@ export function shortOffset({ amount, unit }: OffsetPreset, allDay: boolean): st
   return `${amount} ${SHORT[unit]}`;
 }
 
-/** "Mon 7 Dec, 08:15": a reminder's moment in full. */
+/** "Mon 7 Dec, 8:15 AM": a reminder's moment in full. */
 export function formatReminderTime(at: Date): string {
-  return format(at, "EEE d MMM, HH:mm");
+  return format(at, `EEE d MMM, ${CLOCK}`);
 }

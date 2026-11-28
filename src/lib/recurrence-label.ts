@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { CLOCK } from "@/lib/clock";
 import type { Recurrence } from "@/lib/domain/recurrence";
 import type { WeekStartsOn } from "@/lib/domain/settings";
 
@@ -56,7 +57,7 @@ export function describeRecurrence(rule: Recurrence, weekStartsOn: WeekStartsOn)
   return `${every} on ${joinWithAnd(days)}`;
 }
 
-/** "Mon 7 Dec" or "Mon 7 Dec, 09:00": an occurrence's date in full, never relative. */
+/** "Mon 7 Dec" or "Mon 7 Dec, 9:00 AM": an occurrence's date in full, never relative. */
 export function formatOccurrence(at: Date, allDay: boolean): string {
-  return format(at, allDay ? "EEE d MMM" : "EEE d MMM, HH:mm");
+  return format(at, allDay ? "EEE d MMM" : `EEE d MMM, ${CLOCK}`);
 }

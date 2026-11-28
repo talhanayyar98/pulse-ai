@@ -19,6 +19,8 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await expect(syncStatus).toHaveText("All changes synced");
     await expect.poll(() => outboxSize(page)).toBe(0);
   };
+  /** Months past this one that the month calendar steps through to the library books. */
+  let booksMonthsAhead = 0;
 
   await test.step("signed-out visitors are sent to sign in", async () => {
     await page.goto("/");
@@ -36,13 +38,36 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await expect(column("To Do")).toContainText("Nothing queued");
   });
 
+  await test.step("Backlog starts folded and opens with a click, like a drawer", async () => {
+    const backlog = column("Backlog");
+    const open = backlog.getByRole("button", { name: "Open Backlog, 0 tasks" });
+    await expect(open).toHaveAttribute("aria-expanded", "false");
+    await expect(backlog).not.toContainText("Ideas wait here");
+
+    await open.click();
+    await expect(backlog).toContainText("Ideas wait here");
+    const fold = backlog.getByRole("button", { name: "Fold Backlog away" });
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await fold.click();
+    await expect(open).toBeVisible();
+  });
+
   await test.step("N opens quick add; #label and !priority are parsed", async () => {
     await page.keyboard.press("n");
-    const palette = page.getByRole("dialog", { name: "Command palette" });
-    await expect(palette).toBeVisible();
+    const quickAdd = page.getByRole("dialog", { name: "Quick add" });
+    await expect(quickAdd).toBeVisible();
     await page.keyboard.type("Buy oat milk #errands !high");
+    // A finished #label becomes a chip; the !priority still being typed already sets it.
+    await expect(quickAdd.getByRole("list", { name: "Labels" })).toHaveText("errands");
+    await expect(quickAdd.getByRole("textbox", { name: "New task" })).toHaveValue(
+      "Buy oat milk !high",
+    );
+    await expect(quickAdd.getByRole("radio", { name: "High" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     await page.keyboard.press("Enter");
-    await expect(palette).toBeHidden();
+    await expect(quickAdd).toBeHidden();
 
     const card = column("To Do").getByRole("button", { name: /Buy oat milk/ });
     await expect(card).toBeVisible();
@@ -97,14 +122,19 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     // Rapid edits in a row must all survive (none may overwrite another).
     const inThreeWeeks = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
     await drawer.getByLabel("Due date").fill(inThreeWeeks);
-    await drawer.getByLabel("Due time").fill("09:15");
+    await drawer.getByRole("button", { name: "Add time" }).click();
+    const dueTime = drawer.getByRole("group", { name: "Due time" });
+    await dueTime.getByRole("combobox", { name: "Hour" }).selectOption("9");
+    await dueTime.getByRole("combobox", { name: "Minute" }).selectOption("15");
+    await dueTime.getByRole("combobox", { name: "AM or PM" }).selectOption("AM");
     const addSubtask = drawer.getByRole("textbox", { name: "Add subtask" });
     await addSubtask.fill("Check the fridge first");
     await addSubtask.press("Enter");
     await addSubtask.fill("Bring a bag");
     await addSubtask.press("Enter");
     await expect(drawer.getByRole("checkbox")).toHaveCount(2);
-    await expect(drawer.getByLabel("Due time")).toHaveValue("09:15");
+    await expect(dueTime.getByRole("combobox", { name: "Hour" })).toHaveValue("9");
+    await expect(dueTime.getByRole("combobox", { name: "Minute" })).toHaveValue("15");
 
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
@@ -112,7 +142,7 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     const moved = column("In Progress").getByRole("button", { name: /Buy oat milk/ });
     await expect(moved).toBeVisible();
     await expect(moved).toContainText("0/2");
-    await expect(moved).toContainText("09:15");
+    await expect(moved).toContainText("9:15 AM");
   });
 
   await test.step("mouse drag reorders within a column and moves across columns", async () => {
@@ -216,14 +246,8 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       .getByRole("button", { name: /Pay the electricity bill/ })
       .click();
 
-    const yesterday = new Date(Date.now() - 86_400_000);
-    const localDate = [
-      yesterday.getFullYear(),
-      String(yesterday.getMonth() + 1).padStart(2, "0"),
-      String(yesterday.getDate()).padStart(2, "0"),
-    ].join("-");
     const drawer = page.getByRole("dialog", { name: "Task details" });
-    await drawer.getByLabel("Due date").fill(localDate);
+    await drawer.getByLabel("Due date").fill(dateInput(inDays(-1)));
     await page.keyboard.press("Escape");
 
     const card = column("To Do").getByRole("button", { name: /Pay the electricity bill/ });
@@ -278,9 +302,18 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await expect(callTheBank(today)).toBeVisible();
     await expect(callTheBank(tray)).toBeHidden();
 
+    // Days gone by take no new tasks. (Weeks start on Monday here, so yesterday is on screen
+    // unless today is a Monday.)
+    if (inDays(0).getDay() !== 1) {
+      await expect(
+        page
+          .getByRole("region", { name: dayName(inDays(-1)) })
+          .getByRole("button", { name: /^Add a task on/ }),
+      ).toHaveCount(0);
+    }
     await today.getByRole("button", { name: /^Add a task on/ }).click();
     // Typed before quick add has focus, the "n" of "cleaning" would open a fresh, undated one.
-    await expect(page.getByRole("combobox", { name: "New task" })).toHaveAttribute(
+    await expect(page.getByRole("textbox", { name: "New task" })).toHaveAttribute(
       "placeholder",
       `What needs doing on ${dayName(inDays(0))}?`,
     );
@@ -335,25 +368,38 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       .getByRole("navigation", { name: "Views" })
       .getByRole("link", { name: "Month" })
       .click();
-    // Two days of this month that aren't today, so they hold at most a repeat besides our task.
-    const now = new Date();
-    const [first, second] = [10, 11].includes(now.getDate()) ? [20, 21] : [10, 11];
-    const dayOfMonth = (date: number) =>
-      page.getByRole("group", {
-        name: dayName(new Date(now.getFullYear(), now.getMonth(), date)),
-        exact: true,
-      });
+    // Two days to come, on one month's page, and neither today nor a week on (where the weekly
+    // repeat would sit): tomorrow and the day after, or the 1st and 2nd of next month.
+    const [first, second] =
+      inDays(1).getMonth() === inDays(2).getMonth()
+        ? [inDays(1), inDays(2)]
+        : [inDays(2), inDays(3)];
+    booksMonthsAhead = first.getMonth() === new Date().getMonth() ? 0 : 1;
+    const nextMonth = page.getByRole("button", { name: "Next month" });
+    const showBooksMonth = async () => {
+      for (let step = 0; step < booksMonthsAhead; step += 1) await nextMonth.click();
+    };
+    const dayOfMonth = (date: Date) =>
+      page.getByRole("group", { name: dayName(date), exact: true });
     const from = dayOfMonth(first);
     const to = dayOfMonth(second);
     const books = (where: Locator) =>
       where.getByRole("button", { name: /Return the library books/ });
 
+    // A day gone by can't take a new task (yesterday, when it's on this month's page).
+    const yesterday = page.getByRole("group", { name: dayName(inDays(-1)), exact: true });
+    if (inDays(-1).getMonth() === new Date().getMonth()) {
+      await expect(yesterday).toBeVisible();
+      await expect(yesterday.getByRole("button", { name: /^Add a task on/ })).toHaveCount(0);
+    }
+
+    await showBooksMonth();
     const box = await from.boundingBox();
     if (!box) throw new Error("Day is not visible");
     await from.click({ position: { x: box.width / 2, y: box.height - 8 } });
-    await expect(page.getByRole("combobox", { name: "New task" })).toHaveAttribute(
+    await expect(page.getByRole("textbox", { name: "New task" })).toHaveAttribute(
       "placeholder",
-      `What needs doing on ${dayName(new Date(now.getFullYear(), now.getMonth(), first))}?`,
+      `What needs doing on ${dayName(first)}?`,
     );
     await page.keyboard.type("Return the library books");
     await page.keyboard.press("Enter");
@@ -363,8 +409,19 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await expect(books(to)).toBeVisible();
     await synced();
     await page.reload();
+    await showBooksMonth();
     await expect(books(to)).toBeVisible();
     await expect(books(from)).toBeHidden();
+  });
+
+  await test.step("the whole month fits the window: its last week is on screen", async () => {
+    const weeks = page.getByRole("main").getByRole("group");
+    const lastDay = weeks.last();
+    await expect(lastDay).toBeInViewport({ ratio: 1 });
+    // Not even while the view slides in.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+    ).toBe(false);
   });
 
   await test.step("the week can start on Sunday, on every device", async () => {
@@ -392,6 +449,35 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       .getByRole("link", { name: "Board" })
       .click();
     await expect(page).toHaveURL(/\/board$/);
+  });
+
+  await test.step("quick add: due date, time and priority by click, never in the past", async () => {
+    await page.keyboard.press("n");
+    const quickAdd = page.getByRole("dialog", { name: "Quick add" });
+    await page.keyboard.type("Book the dentist");
+    const addTask = quickAdd.getByRole("button", { name: /^Add task/ });
+
+    const dueDate = quickAdd.getByLabel("Due date", { exact: true });
+    await expect(dueDate).toHaveAttribute("min", dateInput(inDays(0)));
+    await dueDate.fill(dateInput(inDays(-1)));
+    await expect(quickAdd.getByRole("alert")).toContainText("a day that has passed");
+    await expect(addTask).toBeDisabled();
+
+    await quickAdd.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(quickAdd.getByRole("alert")).toBeHidden();
+    await quickAdd.getByRole("button", { name: "Add time" }).click();
+    const time = quickAdd.getByRole("group", { name: "Due time" });
+    await time.getByRole("combobox", { name: "Hour" }).selectOption("3");
+    await time.getByRole("combobox", { name: "Minute" }).selectOption("30");
+    await time.getByRole("combobox", { name: "AM or PM" }).selectOption("PM");
+    await quickAdd.getByRole("radio", { name: "Urgent" }).click();
+    await expect(quickAdd).toContainText("Due Tomorrow 3:30 PM · Urgent priority");
+    await addTask.click();
+    await expect(quickAdd).toBeHidden();
+
+    const card = column("To Do").getByRole("button", { name: /Book the dentist/ });
+    await expect(card).toContainText("Tomorrow 3:30 PM");
+    await expect(card.getByRole("img", { name: "Urgent priority" })).toBeVisible();
   });
 
   await test.step("manifest is linked and served", async () => {
@@ -566,6 +652,9 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       .getByRole("link", { name: "Month" })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Month" })).toBeVisible();
+    for (let step = 0; step < booksMonthsAhead; step += 1) {
+      await page.getByRole("button", { name: "Next month" }).click();
+    }
     await expect(page.getByRole("button", { name: /Return the library books/ })).toBeVisible();
     await page
       .getByRole("navigation", { name: "Views" })
@@ -618,6 +707,15 @@ const MONTHS = [
 function inDays(days: number): Date {
   const today = new Date();
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+}
+
+/** "2026-11-28": what a date input holds (local time). */
+function dateInput(date: Date): string {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 function weekdayOf(date: Date): string {

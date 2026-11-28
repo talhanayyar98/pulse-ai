@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { PriorityIcon } from "@/components/task/PriorityIcon";
 import { STATUS_TONE } from "@/components/task/status-tone";
 import { RepeatIcon } from "@/components/ui/icons";
+import { CLOCK } from "@/lib/clock";
 import { cn } from "@/lib/cn";
 import { isOverdue } from "@/lib/domain/filters";
 import type { Task } from "@/lib/domain/task";
@@ -45,7 +46,7 @@ export function TaskChip({
   const done = task.status === "done";
   const overdue = !projected && isOverdue(task, now);
   const due = at ?? (task.dueAt ? new Date(task.dueAt) : null);
-  const time = due && !task.allDay ? format(due, "HH:mm") : null;
+  const time = due && !task.allDay ? format(due, CLOCK) : null;
   const look = overdue && state === "idle" ? OVERDUE_CLASS : STATE_CLASS[state];
 
   const title = (
