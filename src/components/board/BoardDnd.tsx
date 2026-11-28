@@ -27,6 +27,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TaskCard } from "@/components/task/TaskCard";
 import { BodyPortal } from "@/components/ui/BodyPortal";
+import { handleArrowFocus } from "@/lib/arrow-focus";
 import { orderAtIndex, type Task } from "@/lib/domain/task";
 import { TASK_STATUS_LABEL, TASK_STATUSES, type TaskStatus } from "@/lib/domain/task-status";
 import { springs } from "@/lib/motion";
@@ -77,7 +78,7 @@ function celebrateLanding(taskId: string) {
 
 const SCREEN_READER_INSTRUCTIONS = {
   draggable:
-    "Press Enter to open this task. To move it, press Space to pick it up, use the arrow keys to move it within or between columns, then press Space again to drop it. Press Escape to cancel.",
+    "Arrow keys move between tasks. Press Enter to open this task. To move it, press Space to pick it up, use the arrow keys to move it within or between columns, then press Space again to drop it. Press Escape to cancel.",
 };
 
 export interface BoardDndProps {
@@ -282,7 +283,11 @@ export function BoardDnd({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDrag(null)}
     >
-      <div className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:overflow-visible">
+      {/* Arrow keys move focus between cards, except while one is lifted (then they move it). */}
+      <div
+        onKeyDown={drag ? undefined : handleArrowFocus}
+        className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:overflow-visible"
+      >
         {TASK_STATUSES.map((status) => {
           const ids = columnIds[status];
           return (
@@ -298,7 +303,7 @@ export function BoardDnd({
                 <CardSkeletons />
               ) : (
                 <>
-                  <ul className="flex flex-col gap-2">
+                  <ul data-focus-group="column" className="flex flex-col gap-2">
                     {ids.flatMap((id, index) => {
                       const task = tasksById.get(id);
                       return task ? <SortableTaskCard key={id} task={task} index={index} /> : [];

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { Kbd } from "@/components/ui/Kbd";
 import { cn } from "@/lib/cn";
 import { springs } from "@/lib/motion";
 import { Logo } from "./Logo";
@@ -32,13 +33,14 @@ export function Sidebar() {
           Views
         </p>
         <ul className="flex flex-col gap-1">
-          {NAV_ITEMS.map(({ href, label, Icon }) => {
+          {NAV_ITEMS.map(({ href, label, shortcut, Icon }) => {
             const active = isActivePath(pathname, href);
             return (
               <li key={href}>
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
+                  aria-keyshortcuts={shortcut}
                   className={cn(
                     "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200",
                     active ? "text-nav-fg" : "text-nav-fg-muted hover:bg-white/6 hover:text-nav-fg",
@@ -69,7 +71,18 @@ export function Sidebar() {
                     <span className="transition-[translate] duration-300 ease-spring group-hover:translate-x-0.5">
                       {label}
                     </span>
-                    {href === "/board" && <OverdueBadge variant="count" className="ml-auto" />}
+                    <span className="ml-auto flex items-center gap-2">
+                      {href === "/board" && <OverdueBadge variant="count" />}
+                      {/* Only where there's likely a keyboard: a mouse or trackpad. */}
+                      <span
+                        className={cn(
+                          "hidden transition-opacity duration-200 pointer-fine:flex",
+                          active ? "opacity-80" : "opacity-50 group-hover:opacity-80",
+                        )}
+                      >
+                        <Kbd hint>{shortcut}</Kbd>
+                      </span>
+                    </span>
                   </motion.span>
                 </Link>
               </li>

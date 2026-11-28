@@ -50,6 +50,7 @@ export function DraggableTask({
       <div
         ref={setNodeRef}
         data-calendar-item
+        data-focus-item
         className={cn(
           "group cursor-grab touch-manipulation active:cursor-grabbing",
           variant === "card" ? "rounded-xl" : "rounded-md",
@@ -75,6 +76,7 @@ function ProjectedOccurrence({
       <button
         type="button"
         data-calendar-item
+        data-focus-item
         aria-label={`Upcoming: ${entry.task.title}, ${when}. Opens the current one.`}
         title="Upcoming repeat. Opens the current one."
         onClick={() => openDrawer(entry.task.id)}

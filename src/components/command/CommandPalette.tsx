@@ -124,6 +124,11 @@ function SearchBody({ onClose }: Readonly<{ onClose: () => void }>) {
       group: "Go to",
       icon: <view.Icon className="size-4 text-fg-muted" />,
       label: view.label,
+      meta: (
+        <Kbd hint className="text-fg-muted">
+          {view.shortcut}
+        </Kbd>
+      ),
       run: () => {
         onClose();
         router.push(view.href);

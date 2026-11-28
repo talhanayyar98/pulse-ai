@@ -1,7 +1,8 @@
+/** The app's views, in navigation order; `shortcut` is the key that switches to each. */
 export const APP_VIEWS = [
-  { href: "/board", label: "Board" },
-  { href: "/week", label: "Week" },
-  { href: "/month", label: "Month" },
+  { href: "/board", label: "Board", shortcut: "1" },
+  { href: "/week", label: "Week", shortcut: "2" },
+  { href: "/month", label: "Month", shortcut: "3" },
 ] as const;
 
 export type AppView = (typeof APP_VIEWS)[number];

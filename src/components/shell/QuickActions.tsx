@@ -15,24 +15,30 @@ export function SidebarQuickActions() {
       <Button
         variant="primary"
         className="group w-full justify-between"
+        aria-keyshortcuts="N"
         onClick={() => openPalette("create")}
       >
         <span className="flex items-center gap-2">
           <PlusIcon className="size-4 transition-transform duration-300 ease-spring group-hover:rotate-90" />
           New task
         </span>
-        <Kbd className="border-white/40">N</Kbd>
+        <Kbd hint className="border-white/40">
+          N
+        </Kbd>
       </Button>
       <Button
         variant="navGhost"
         className="group w-full justify-between"
+        aria-keyshortcuts="Meta+K Control+K"
         onClick={() => openPalette("search")}
       >
         <span className="flex items-center gap-2">
           <SearchIcon className="size-4 transition-transform duration-300 ease-spring group-hover:scale-115 group-hover:-rotate-12" />
           Search
         </span>
-        <Kbd className="text-nav-fg-muted">⌘K</Kbd>
+        <Kbd hint className="text-nav-fg-muted">
+          ⌘K
+        </Kbd>
       </Button>
     </div>
   );

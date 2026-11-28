@@ -29,7 +29,10 @@ export function UnscheduledTray({ tasks }: Readonly<{ tasks: readonly Task[] }>)
         </p>
       </header>
       {tasks.length > 0 ? (
-        <ul className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-1.5 *:w-48 *:shrink-0">
+        <ul
+          data-focus-group="row"
+          className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-1.5 *:w-48 *:shrink-0"
+        >
           {tasks.map((task) => (
             <DraggableTask key={task.id} task={task} variant="card" />
           ))}

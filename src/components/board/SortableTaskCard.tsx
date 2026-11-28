@@ -52,6 +52,7 @@ export function SortableTaskCard({ task, index }: Readonly<{ task: Task; index: 
       <div
         ref={setNodeRef}
         data-task-card={task.id}
+        data-focus-item
         style={{
           transform: transform
             ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)`

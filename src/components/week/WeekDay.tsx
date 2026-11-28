@@ -82,7 +82,7 @@ export function WeekDay({
         )}
       </header>
       {entries.length > 0 ? (
-        <ul className="flex flex-col gap-1.5 px-2 pb-2">
+        <ul data-focus-group="column" className="flex flex-col gap-1.5 px-2 pb-2">
           {entries.map((entry) => (
             <EntryItem key={entry.key} entry={entry} variant="card" />
           ))}

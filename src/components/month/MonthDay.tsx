@@ -112,7 +112,10 @@ export function MonthDay({
         )}
       </div>
 
-      <ul className="pointer-events-none relative mt-1 hidden min-h-0 flex-col gap-0.5 *:pointer-events-auto lg:flex">
+      <ul
+        data-focus-group="column"
+        className="pointer-events-none relative mt-1 hidden min-h-0 flex-col gap-0.5 *:pointer-events-auto lg:flex"
+      >
         {visible.map((entry) => (
           <EntryItem key={entry.key} entry={entry} variant="line" />
         ))}

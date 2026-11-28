@@ -195,6 +195,34 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await expect(column("To Do").getByRole("listitem")).toHaveCount(0);
   });
 
+  await test.step("arrow keys move focus between cards; 1, 2 and 3 switch views", async () => {
+    const inProgress = column("In Progress").getByRole("listitem");
+    const card = (index: number) => inProgress.nth(index).getByRole("button");
+    await expect(inProgress).toHaveCount(2);
+
+    await card(0).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(card(1)).toBeFocused();
+    // The last card of a column: down goes nowhere.
+    await page.keyboard.press("ArrowDown");
+    await expect(card(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(column("Done").getByRole("button", { name: /Water the plants/ })).toBeFocused();
+    // Back at the same position (the top): To Do is empty, so left stops in In Progress.
+    await page.keyboard.press("ArrowLeft");
+    await expect(card(0)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(card(0)).toBeFocused();
+
+    await page.keyboard.press("2");
+    await expect(page).toHaveURL(/\/week$/);
+    await page.keyboard.press("3");
+    await expect(page).toHaveURL(/\/month$/);
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/\/board$/);
+    await expect(inProgress).toHaveCount(2);
+  });
+
   await test.step("Done collapses tasks completed more than a week ago", async () => {
     const tenDaysAgo = new Date(Date.now() - 10 * 86_400_000).toISOString();
     const response = await page.request.post("/api/sync", {

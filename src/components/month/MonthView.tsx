@@ -160,7 +160,7 @@ export function MonthView() {
             )}
           </header>
           {selectedEntries.length > 0 ? (
-            <ul key={dayKey(selected)} className="flex flex-col gap-1.5">
+            <ul key={dayKey(selected)} data-focus-group="column" className="flex flex-col gap-1.5">
               {selectedEntries.map((entry) => (
                 <EntryItem key={entry.key} entry={entry} variant="card" />
               ))}
