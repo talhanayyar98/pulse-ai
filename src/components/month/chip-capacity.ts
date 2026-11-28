@@ -8,10 +8,10 @@ const DEFAULT_CAPACITY = 3;
 /**
  * Heights in rem, from MonthDay's wide-screen classes: the cell's padding and bottom border
  * (p-1.5, border-b), the day number (size-7) and the gap above the chips (mt-1), with a little
- * to spare; one chip (text-xs line, py-0.5, border) and the gap between chips (gap-0.5).
+ * to spare; one chip (min-h-6) and the gap between chips (gap-0.5).
  */
 const DAY_HEAD_REM = 2.875;
-const CHIP_REM = 1.375;
+const CHIP_REM = 1.5;
 const CHIP_GAP_REM = 0.125;
 
 /**

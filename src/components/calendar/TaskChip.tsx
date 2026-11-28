@@ -80,7 +80,8 @@ export function TaskChip({
     return (
       <div
         className={cn(
-          "flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs transition-[border-color,box-shadow,opacity,translate,background-color] duration-200",
+          // At least 24px tall, the smallest comfortable target (WCAG 2.5.8).
+          "flex min-h-6 items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs transition-[border-color,box-shadow,opacity,translate,background-color] duration-200",
           look,
         )}
       >

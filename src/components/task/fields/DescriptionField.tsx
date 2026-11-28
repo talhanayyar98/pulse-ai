@@ -1,19 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import Markdown from "react-markdown";
 import { Segmented } from "@/components/ui/Segmented";
 import { LIMITS } from "@/lib/domain/task";
 import { useDraft } from "@/lib/hooks/use-draft";
 
 type Mode = "write" | "preview";
 
+// Fetched the first time a description is shown (the service worker precaches it for offline).
+const MarkdownPreview = dynamic(
+  () => import("./MarkdownPreview").then((mod) => mod.MarkdownPreview),
+  {
+    loading: () => (
+      <div aria-hidden className="flex flex-col gap-2 py-1">
+        <div className="h-3 w-4/5 skeleton rounded" />
+        <div className="h-3 w-3/5 skeleton rounded" />
+      </div>
+    ),
+  },
+);
+
 const MODES = [
   { value: "write", label: "Write" },
   { value: "preview", label: "Preview" },
 ] as const;
 
-/** Markdown description. Raw HTML is not rendered (react-markdown's default), so it is XSS-safe. */
+/** Markdown description: written in a textarea, previewed as rendered Markdown. */
 export function DescriptionField({
   value,
   onCommit,
@@ -47,13 +60,7 @@ export function DescriptionField({
         />
       ) : draft ? (
         <div className="markdown animate-fade-up rounded-xl border border-line bg-canvas px-4 py-3">
-          <Markdown
-            components={{
-              a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
-            }}
-          >
-            {draft}
-          </Markdown>
+          <MarkdownPreview source={draft} />
         </div>
       ) : (
         <button

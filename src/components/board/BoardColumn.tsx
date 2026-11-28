@@ -68,10 +68,12 @@ export function BoardColumn({
           className="group/rail flex flex-1 animate-view-in flex-col items-center gap-3 px-2 pt-3.5 pb-4 text-fg -outline-offset-4 transition-colors duration-200 hover:bg-fg/4"
         >
           <ChevronRightIcon className="size-4 text-fg-muted transition-transform duration-300 ease-spring group-hover/rail:translate-x-0.5 group-hover/rail:text-fg" />
-          <CountBadge count={count} className={tone.count} />
-          <span className="font-display text-lg leading-none whitespace-nowrap [writing-mode:vertical-rl]">
+          {/* The name comes first in the DOM (with a space before the count), so the button's
+              text reads "Backlog 3", as its label does; `order` still shows the count on top. */}
+          <span className="order-last font-display text-lg leading-none whitespace-nowrap [writing-mode:vertical-rl]">
             {label}
-          </span>
+          </span>{" "}
+          <CountBadge count={count} className={tone.count} />
         </button>
       ) : (
         // Fixed minimum width: while the column slides open, cards are revealed, not squeezed.
