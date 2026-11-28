@@ -30,7 +30,7 @@ import { BodyPortal } from "@/components/ui/BodyPortal";
 import { orderAtIndex, type Task } from "@/lib/domain/task";
 import { TASK_STATUS_LABEL, TASK_STATUSES, type TaskStatus } from "@/lib/domain/task-status";
 import { springs } from "@/lib/motion";
-import { BoardColumn, COLUMN_DROP_PREFIX } from "./BoardColumn";
+import { BoardColumn, COLUMN_DROP_PREFIX, type ColumnFold } from "./BoardColumn";
 import { SortableTaskCard } from "./SortableTaskCard";
 
 type ColumnIds = Record<TaskStatus, string[]>;
@@ -79,9 +79,18 @@ export interface BoardDndProps {
   renderEmpty: (status: TaskStatus) => ReactNode;
   /** Extra content under a column's cards (e.g. collapsed Done tasks). */
   renderFooter?: (status: TaskStatus) => ReactNode;
+  /** Columns that can fold into a rail, and whether each is open. */
+  folds?: Partial<Record<TaskStatus, ColumnFold>>;
 }
 
-export function BoardDnd({ columns, loading, onMove, renderEmpty, renderFooter }: BoardDndProps) {
+export function BoardDnd({
+  columns,
+  loading,
+  onMove,
+  renderEmpty,
+  renderFooter,
+  folds = {},
+}: BoardDndProps) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const reduceMotion = useReducedMotion();
 
@@ -260,7 +269,7 @@ export function BoardDnd({ columns, loading, onMove, renderEmpty, renderFooter }
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDrag(null)}
     >
-      <div className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:grid xl:grid-cols-4 xl:overflow-visible">
+      <div className="flex flex-1 snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:scroll-px-8 md:px-8 xl:overflow-visible">
         {TASK_STATUSES.map((status) => {
           const ids = columnIds[status];
           return (
@@ -270,6 +279,7 @@ export function BoardDnd({ columns, loading, onMove, renderEmpty, renderFooter }
               count={ids.length}
               taskIds={ids}
               highlighted={drag?.overColumn === status}
+              fold={folds[status]}
             >
               {loading ? (
                 <CardSkeletons />

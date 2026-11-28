@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { XIcon } from "@/components/ui/icons";
 import { Overlay } from "@/components/ui/Overlay";
 import { Segmented } from "@/components/ui/Segmented";
+import { TimeSelect } from "@/components/ui/TimeSelect";
 import { type PushState, usePush } from "@/lib/client/push";
 import { deviceTimeZone } from "@/lib/client/reminders";
 import { useSaveSettings, useSettings } from "@/lib/client/settings";
 import { toggleOffset } from "@/lib/domain/reminders";
 import { type Settings, WEEK_START_DAYS, WEEK_START_LABEL } from "@/lib/domain/settings";
-import { useDraft } from "@/lib/hooks/use-draft";
 import { useOnline } from "@/lib/hooks/use-online";
 import { TIMED_PRESETS } from "@/lib/reminder-label";
 import { useUi } from "@/lib/stores/ui";
@@ -121,9 +121,6 @@ function ReminderSettings({
 }: Readonly<{ settings: Settings; save: (settings: Settings) => void; disabled: boolean }>) {
   const device = deviceTimeZone();
   const zone = settings.timeZone ?? device;
-  const time = useDraft(settings.allDayReminderTime, (allDayReminderTime) => {
-    if (/^\d{2}:\d{2}$/.test(allDayReminderTime)) save({ ...settings, allDayReminderTime });
-  });
 
   return (
     <Section title="Reminders">
@@ -155,14 +152,11 @@ function ReminderSettings({
         title="All-day tasks"
         hint="Their reminders count from this time on the day: “1 day before” is the day before at this time."
       >
-        <input
-          type="time"
-          aria-label="All-day reminder time"
-          value={time.draft}
+        <TimeSelect
+          label="All-day reminder time"
+          value={settings.allDayReminderTime}
           disabled={disabled}
-          onChange={(event) => time.setDraft(event.target.value)}
-          onBlur={time.flush}
-          className="field tabular-nums"
+          onChange={(allDayReminderTime) => save({ ...settings, allDayReminderTime })}
         />
       </Row>
       <Row

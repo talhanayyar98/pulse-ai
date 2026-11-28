@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
+import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AmbientBackground } from "@/components/shell/AmbientBackground";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { palette } from "@/lib/theme";
 import "./globals.css";
 
-// Bebas Neue ships a single upright weight, all capitals.
-const display = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-bebas-neue" });
+// Fraunces is variable: every weight, plus optical size (finer detail at display sizes) and
+// "SOFT", which rounds its corners a little.
+const display = Fraunces({
+  subsets: ["latin"],
+  axes: ["opsz", "SOFT"],
+  variable: "--font-fraunces",
+});
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 

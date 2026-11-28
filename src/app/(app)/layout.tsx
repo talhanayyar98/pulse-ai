@@ -30,7 +30,9 @@ export default function AppLayout({ children }: Readonly<{ children: ReactNode }
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileTopBar />
-          <main id="main" className="flex min-w-0 flex-1 flex-col pb-24 md:pb-0">
+          {/* Clips (without scrolling) the views' slide-in, so a view that exactly fits the
+              window (Month) never flashes a scrollbar while it enters. */}
+          <main id="main" className="flex min-w-0 flex-1 flex-col overflow-clip pb-24 md:pb-0">
             {children}
           </main>
         </div>

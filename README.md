@@ -79,7 +79,9 @@ Integration and e2e tests need MongoDB running. First Playwright run on a new ma
 | Move or reorder a task     | Drag the card       | Long-press, then drag | `Space` to lift, arrows to move, `Space` to drop, `Esc` to cancel |
 | Close the palette / drawer | Click outside       | Tap outside           | `Esc`                                                             |
 
-In quick add, `#label` adds a label and `!low` / `!med` / `!high` / `!urgent` sets the priority, e.g. `Pay rent #home !urgent`.
+**Quick add** (`N` or **New task**) takes a title, then a due date and priority by click: **Today**, **Tomorrow**, **Next week** or any date from the picker, an optional time (**Add time**), and Low / Medium / High / Urgent. A line at the bottom sums up what will be added. Typing still works too: `#label` adds a label and `!low` / `!med` / `!high` / `!urgent` sets the priority, e.g. `Pay rent #home !urgent`; each turns into a chip once you type the space after it. New tasks can't be due on a day that has passed (or at a time already gone today).
+
+- **Backlog** starts folded into a narrow rail at the left of the board, showing its count. Click it (or `Tab` to it and press `Enter`) to slide it open; the arrow in its header folds it away again. It opens folded on each visit, and you can drop a card on the rail to move it to the Backlog.
 
 - **Filters** (above the board): All / This week / This month, plus priority and label chips. "This week" means planned for this week _or_ due this week; "This month" includes everything in this week. Overdue tasks always show. Filters are remembered on each device.
 - **Done** shows the last 7 days; older completed tasks fold into a toggle at the bottom of the column.
@@ -96,7 +98,7 @@ Reminders arrive as system notifications even when Pulse is closed, and as a toa
 - In the task drawer, **Remind** has a toggle per lead time: _Due time, 5 min, 15 min, 30 min, 1 hr, 2 hr, 1 day, 2 days, 1 wk_ (for all-day tasks: _On the day, 1 day, 2 days, 1 wk_). Changing them gives the task its own reminders; **Use my defaults** goes back.
 - **At a set time** adds a reminder for an exact moment. It doesn't need a due date. On a repeating task it moves with each occurrence (the evening before stays the evening before).
 - Up to five reminders per task. Under the toggles the drawer shows when the next one fires.
-- **All-day tasks** are reminded relative to a time on their day, 09:00 unless you change it in Settings: _On the day_ is 09:00, _1 day before_ is 09:00 the day before, and _1 hr_ is 08:00.
+- **All-day tasks** are reminded relative to a time on their day, 9:00 AM unless you change it in Settings: _On the day_ is 9:00 AM, _1 day before_ is 9:00 AM the day before, and _1 hr_ is 8:00 AM.
 - Days and weeks keep the time on the clock across daylight-saving changes; minutes and hours are exact.
 - The **time zone** reminders are worked out in is saved to your account from the first device you use. Settings shows it, and offers to switch when the device you're on is elsewhere.
 
@@ -164,7 +166,9 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 - Weeks start on the day you choose in **Settings** (the sliders icon by your avatar, or search "Settings" with `⌘K`): Monday, Sunday or Saturday. It's saved to your account, so every device agrees, and the board's "This week" filter follows it.
 - Dropping a timed task keeps its time of day; an all-day or undated task becomes due all day.
 - **Unscheduled** lists open tasks without a date: planned for this week first, then this month, then the rest.
-- Week and Month keep your place when you switch between them. In Month, **+N more** on a busy day opens that week.
+- Week and Month keep your place when you switch between them. On wide screens the month fills the window, however tall it is; each day shows as many tasks as fit, and **+N more** beside the date opens that week.
+- You can add tasks only on today or later: past days have no **+**, though you can still drag a task onto one.
+- Times read on a 12-hour clock everywhere (9:15 AM), and the time pickers use hour, minute and AM/PM whatever clock your device uses.
 
 ### Repeating tasks
 
@@ -172,7 +176,7 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 - A repeat needs a due date: choosing one for an undated task makes it due today, and clearing the date ends the repeat.
 - A repeating task has one real task at a time. Completing it (in the drawer, or by dragging it to Done) adds the next one to To Do with its subtasks unticked. If you complete it late, the next one is scheduled from today rather than in the past. Reopening the completed task takes that next one back, as long as you haven't changed it.
 - Upcoming repeats appear as dashed chips in Week and Month; clicking one opens the current task.
-- Dates are worked out in your local time, so "Mondays 09:00" stays at 09:00 when the clocks change.
+- Dates are worked out in your local time, so "Mondays 9:00 AM" stays at 9:00 AM when the clocks change.
 
 ## Working offline
 
@@ -213,7 +217,7 @@ Pulse keeps your tasks on the device, so the installed app opens and works witho
 
 ## Design tokens
 
-The whole palette ("Atelier") lives in one place: the `@theme` block in [`src/app/globals.css`](src/app/globals.css). Warm ivory paper with white cards, navy navigation chrome (sidebar and mobile bars, with a brass marker on the current view), and terracotta for the brand and primary actions (`bg-cta`). Each board column has its own hue and tint: slate for Backlog, blue for To Do, ochre for In Progress, green for Done. Amber marks due soon and high priority; rose marks overdue and urgent. Labels pick one of six muted hues from their name. Headings use Bebas Neue; everything else uses Inter, task titles included (an all-caps face would hide their casing). `tests/unit/tokens.test.ts` fails if a change breaks WCAG AA contrast (text on paper, tints, navy and coloured badges, plus a visible focus ring) or drifts from the values the manifest and icons use (`src/lib/theme.ts`).
+The whole palette ("Atelier") lives in one place: the `@theme` block in [`src/app/globals.css`](src/app/globals.css). Warm ivory paper with white cards, navy navigation chrome (sidebar and mobile bars, with a brass marker on the current view), and terracotta for the brand and primary actions (`bg-cta`). Each board column has its own hue and tint: slate for Backlog, blue for To Do, ochre for In Progress, green for Done. Amber marks due soon and high priority; rose marks overdue and urgent. Labels pick one of six muted hues from their name. Headings, column titles, the logo and calendar dates use Fraunces (variable, with its "soft" axis turned halfway up); everything else uses Inter, task titles included (dense user text reads best in a sans). `tests/unit/tokens.test.ts` fails if a change breaks WCAG AA contrast (text on paper, tints, navy and coloured badges, plus a visible focus ring) or drifts from the values the manifest and icons use (`src/lib/theme.ts`).
 
 Motion respects the system's reduced-motion setting: CSS animations collapse to their end state and Motion skips transform animations.
 

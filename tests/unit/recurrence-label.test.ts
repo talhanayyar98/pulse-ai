@@ -66,6 +66,6 @@ describe("formatOccurrence", () => {
   it("shows the full date, with the time for timed tasks", () => {
     const at = new Date(2026, 11, 7, 9, 30);
     expect(formatOccurrence(at, true)).toBe("Mon 7 Dec");
-    expect(formatOccurrence(at, false)).toBe("Mon 7 Dec, 09:30");
+    expect(formatOccurrence(at, false)).toBe("Mon 7 Dec, 9:30 AM");
   });
 });

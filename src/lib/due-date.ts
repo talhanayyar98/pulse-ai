@@ -1,5 +1,16 @@
 import { tz } from "@date-fns/tz";
-import { differenceInCalendarDays, format, isSameYear, isValid, parse, startOfDay } from "date-fns";
+import {
+  addHours,
+  differenceInCalendarDays,
+  format,
+  isSameDay,
+  isSameYear,
+  isValid,
+  parse,
+  startOfDay,
+  startOfHour,
+} from "date-fns";
+import { CLOCK } from "@/lib/clock";
 import type { Task } from "@/lib/domain/task";
 
 type Due = Pick<Task, "dueAt" | "allDay">;
@@ -21,14 +32,25 @@ export function inputsToDue(date: string, time: string): Due {
 }
 
 /**
- * Short, human label for a due date: "Today 14:30", "Tomorrow", "Fri", "3 Dec", "3 Dec 2027".
+ * The time a task gets when someone adds one to its date ("HH:mm"): the next full hour today
+ * (late in the evening, the last minute of the day), 9:00 AM on any other day.
+ */
+export function suggestedTime(date: string, now: Date): string {
+  const day = parse(date, "yyyy-MM-dd", now);
+  if (!isValid(day) || !isSameDay(day, now)) return "09:00";
+  const next = addHours(startOfHour(now), 1);
+  return isSameDay(next, now) ? format(next, "HH:mm") : "23:59";
+}
+
+/**
+ * Short, human label for a due date: "Today 2:30 PM", "Tomorrow", "Fri", "3 Dec", "3 Dec 2027".
  * In this device's time zone, or in `timeZone` (the server words reminders in the user's).
  */
 export function formatDue({ dueAt, allDay }: Due, now: Date, timeZone?: string): string | null {
   if (!dueAt) return null;
   const options = timeZone ? { in: tz(timeZone) } : {};
   const due = new Date(dueAt);
-  const time = allDay ? "" : ` ${format(due, "HH:mm", options)}`;
+  const time = allDay ? "" : ` ${format(due, CLOCK, options)}`;
   const days = differenceInCalendarDays(due, now, options);
 
   if (days === 0) return `Today${time}`;

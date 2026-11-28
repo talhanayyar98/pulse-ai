@@ -100,7 +100,7 @@ describe("dispatchDueReminders", () => {
       kind: "reminder",
       taskId: task.id,
       title: "Pick up the keys",
-      body: "Due Today 12:00",
+      body: "Due Today 12:00 PM",
       url: `/board?task=${task.id}`,
     });
     expect(sent[0]?.topic).toMatch(/^[\w-]{32}$/);
@@ -111,7 +111,7 @@ describe("dispatchDueReminders", () => {
         kind: "reminder",
         taskId: task.id,
         title: "Pick up the keys",
-        body: "Due Today 12:00",
+        body: "Due Today 12:00 PM",
         createdAt: at("11:00:10").toISOString(),
       },
     ]);
@@ -164,7 +164,7 @@ describe("dispatchDueReminders", () => {
     const { sender, sent } = fakeSender();
     await savePushSubscription(alice, device("laptop"));
     await dispatchDueReminders({ now: at("12:30:00"), push: sender });
-    expect(sent[0]?.message.body).toBe("Was due Today 12:00");
+    expect(sent[0]?.message.body).toBe("Was due Today 12:00 PM");
   });
 
   it("skips a reminder that is more than 12 hours late", async () => {

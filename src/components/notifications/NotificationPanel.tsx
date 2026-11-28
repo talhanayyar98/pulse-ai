@@ -186,7 +186,7 @@ function EmptyPanel({ filter }: Readonly<{ filter: Filter }>) {
       <span className="grid size-14 animate-float place-items-center rounded-2xl bg-brand/10 text-brand-text">
         <BellIcon className="size-7" />
       </span>
-      <p className="mt-4 font-display text-xl tracking-wide">
+      <p className="mt-4 font-display text-xl">
         {filter === "unread" ? "Nothing unread" : "You're all caught up"}
       </p>
       <p className="mt-1 max-w-60 text-xs text-fg-secondary">

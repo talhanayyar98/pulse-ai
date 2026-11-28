@@ -3,6 +3,7 @@ import {
   ALL_DAY_PRESETS,
   byLeadTime,
   describeOffset,
+  formatReminderTime,
   shortOffset,
   TIMED_PRESETS,
 } from "@/lib/reminder-label";
@@ -34,5 +35,10 @@ describe("reminder labels", () => {
   it("orders offsets nearest the deadline first", () => {
     const shuffled = [...TIMED_PRESETS].reverse();
     expect(shuffled.sort(byLeadTime)).toEqual(TIMED_PRESETS);
+  });
+
+  it("writes a reminder's moment with a 12-hour clock", () => {
+    expect(formatReminderTime(new Date(2026, 11, 7, 8, 15))).toBe("Mon 7 Dec, 8:15 AM");
+    expect(formatReminderTime(new Date(2026, 11, 7, 20, 0))).toBe("Mon 7 Dec, 8:00 PM");
   });
 });
