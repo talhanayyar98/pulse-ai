@@ -523,6 +523,16 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     expect(await response.json()).toMatchObject({ display: "standalone", start_url: "/board" });
   });
 
+  await test.step("an unknown address shows the not-found page, with a way back", async () => {
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "This page wandered off" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Back to the board" }).click();
+    await expect(page).toHaveURL(/\/board$/);
+  });
+
   await test.step("service worker installs and controls the page", async () => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
