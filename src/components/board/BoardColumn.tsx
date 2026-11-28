@@ -8,6 +8,7 @@ import { STATUS_TONE } from "@/components/task/status-tone";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { TASK_STATUS_LABEL, type TaskStatus } from "@/lib/domain/task-status";
+import { springs } from "@/lib/motion";
 
 export const COLUMN_DROP_PREFIX = "column:";
 
@@ -116,7 +117,7 @@ function CountBadge({ count, className }: Readonly<{ count: number; className: s
       key={count}
       initial={{ scale: 1.35, opacity: 0.5 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 600, damping: 22 }}
+      transition={springs.pop}
       className={cn(
         "min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums",
         className,
