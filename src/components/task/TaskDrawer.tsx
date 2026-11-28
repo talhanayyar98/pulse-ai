@@ -18,7 +18,9 @@ import {
 import { TASK_STATUS_LABEL, TASK_STATUSES } from "@/lib/domain/task-status";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/lib/hooks/use-now";
+import { celebrateFrom } from "@/lib/stores/celebrations";
 import { useUi } from "@/lib/stores/ui";
+import { CompleteToggle } from "./CompleteToggle";
 import { DescriptionField } from "./fields/DescriptionField";
 import { DueField } from "./fields/DueField";
 import { LabelsField } from "./fields/LabelsField";
@@ -95,7 +97,9 @@ function TaskDetails({
             value={task.status}
             onChange={(event) => {
               const status = TASK_STATUSES.find((candidate) => candidate === event.target.value);
-              if (status) update({ status });
+              if (!status) return;
+              if (status === "done" && task.status !== "done") celebrateFrom(event.currentTarget);
+              update({ status });
             }}
             className="appearance-none field py-1.5 pr-8 pl-7 font-medium"
           >
@@ -107,6 +111,11 @@ function TaskDetails({
           </select>
           <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-fg-muted" />
         </label>
+        <CompleteToggle
+          done={task.status === "done"}
+          // Reopening sends it back to To Do: the column it was in before isn't kept.
+          onChange={(done) => update({ status: done ? "done" : "todo" })}
+        />
         <Button
           variant="ghost"
           size="icon"

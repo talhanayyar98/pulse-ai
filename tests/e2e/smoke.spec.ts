@@ -132,7 +132,9 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await addSubtask.press("Enter");
     await addSubtask.fill("Bring a bag");
     await addSubtask.press("Enter");
-    await expect(drawer.getByRole("checkbox")).toHaveCount(2);
+    await expect(
+      drawer.getByRole("region", { name: "Subtasks" }).getByRole("checkbox"),
+    ).toHaveCount(2);
     await expect(dueTime.getByRole("combobox", { name: "Hour" })).toHaveValue("9");
     await expect(dueTime.getByRole("combobox", { name: "Minute" })).toHaveValue("15");
 
@@ -329,6 +331,7 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
       where.getByRole("button", { name: /Pick up the dry cleaning/ });
     const drawer = page.getByRole("dialog", { name: "Task details" });
     const status = drawer.getByRole("combobox", { name: "Status" });
+    const complete = drawer.getByRole("checkbox", { name: "Complete" });
     const nextWeek = page.getByRole("button", { name: "Next week" });
     const thisWeek = page.getByRole("button", { name: "Today" });
 
@@ -347,16 +350,20 @@ test("sign in, capture and edit a task, plan the week and month, get reminded, w
     await thisWeek.click();
 
     await dryCleaning(today).click();
-    await status.selectOption("done");
+    await expect(complete).toHaveAttribute("aria-checked", "false");
+    await complete.click();
+    await expect(complete).toHaveAttribute("aria-checked", "true");
+    await expect(status).toHaveValue("done");
     await expect(page.getByRole("status").filter({ hasText: "Next one:" })).toBeVisible();
     await page.keyboard.press("Escape");
     await nextWeek.click();
     await expect(dryCleaning(inAWeek)).toHaveAttribute("aria-roledescription", "draggable task");
     await thisWeek.click();
 
-    // Reopening takes the untouched next occurrence back.
+    // Reopening (unticking Complete) takes the untouched next occurrence back.
     await dryCleaning(today).click();
-    await status.selectOption("todo");
+    await complete.click();
+    await expect(status).toHaveValue("todo");
     await page.keyboard.press("Escape");
     await nextWeek.click();
     await expect(dryCleaning(inAWeek)).toHaveAccessibleName(/^Upcoming: /);

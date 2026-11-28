@@ -16,3 +16,10 @@ export const springs = {
   /** The side drawer: heavier, so it glides in rather than snaps. */
   drawer: { type: "spring", stiffness: 340, damping: 36 },
 } as const satisfies Record<string, Transition>;
+
+/** Whether the person asked their system for less motion (false outside the browser). */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}

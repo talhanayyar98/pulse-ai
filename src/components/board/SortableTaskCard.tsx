@@ -7,6 +7,11 @@ import { TaskCard } from "@/components/task/TaskCard";
 import type { Task } from "@/lib/domain/task";
 import { useUi } from "@/lib/stores/ui";
 
+/** The board card showing a task, if it's on the board (cards carry their task id). */
+export function findTaskCard(taskId: string): Element | null {
+  return document.querySelector(`[data-task-card="${CSS.escape(taskId)}"]`);
+}
+
 const SORT_TRANSITION = { duration: 220, easing: "cubic-bezier(0.2, 0.9, 0.3, 1)" };
 /** Entrance stagger per card, capped so long columns don't keep you waiting. */
 const STAGGER_MS = 40;
@@ -46,6 +51,7 @@ export function SortableTaskCard({ task, index }: Readonly<{ task: Task; index: 
     >
       <div
         ref={setNodeRef}
+        data-task-card={task.id}
         style={{
           transform: transform
             ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)`

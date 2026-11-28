@@ -1,21 +1,32 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { springs } from "@/lib/motion";
+import { BURSTS, ParticleBurst } from "./ParticleBurst";
 
-/** Confetti for the moment of ticking a box: angle (radians) and colour per particle. */
-const BURST = [
-  "bg-success",
-  "bg-brand",
-  "bg-info",
-  "bg-progress",
-  "bg-success",
-  "bg-teal",
-  "bg-plum",
-  "bg-info",
-].map((color, index, all) => ({ color, angle: (index / all.length) * Math.PI * 2 }));
+/** A tick that draws itself in when checked and fades out when cleared. */
+export function CheckMark({
+  checked,
+  className,
+}: Readonly<{ checked: boolean; className?: string }>) {
+  return (
+    <svg viewBox="0 0 16 16" className={cn("text-on-brand", className)} aria-hidden>
+      <motion.path
+        d="M3.5 8.5l3 3 6-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={false}
+        animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+      />
+    </svg>
+  );
+}
 
 export function Checkbox({
   checked,
@@ -24,6 +35,7 @@ export function Checkbox({
 }: Readonly<{ checked: boolean; onChange: (checked: boolean) => void; label: string }>) {
   // Increments on each tick so the burst replays; 0 means "never ticked here".
   const [burst, setBurst] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.button
@@ -44,33 +56,10 @@ export function Checkbox({
           : "border-line-strong bg-surface hover:border-success",
       )}
     >
-      <svg viewBox="0 0 16 16" className="size-3.5 text-on-brand" aria-hidden>
-        <motion.path
-          d="M3.5 8.5l3 3 6-7"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={false}
-          animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-        />
-      </svg>
-      {burst > 0 &&
-        BURST.map(({ color, angle }, index) => (
-          <motion.span
-            key={`${burst}-${index}`}
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full",
-              color,
-            )}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 1.2 }}
-            animate={{ x: Math.cos(angle) * 16, y: Math.sin(angle) * 16, opacity: 0, scale: 0.3 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          />
-        ))}
+      <CheckMark checked={checked} className="size-3.5" />
+      {burst > 0 && !reduceMotion && (
+        <ParticleBurst key={burst} shape={BURSTS.spark} seed={burst} />
+      )}
     </motion.button>
   );
 }

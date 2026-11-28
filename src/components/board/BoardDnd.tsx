@@ -30,8 +30,9 @@ import { BodyPortal } from "@/components/ui/BodyPortal";
 import { orderAtIndex, type Task } from "@/lib/domain/task";
 import { TASK_STATUS_LABEL, TASK_STATUSES, type TaskStatus } from "@/lib/domain/task-status";
 import { springs } from "@/lib/motion";
+import { celebrateFrom } from "@/lib/stores/celebrations";
 import { BoardColumn, COLUMN_DROP_PREFIX, type ColumnFold } from "./BoardColumn";
-import { SortableTaskCard } from "./SortableTaskCard";
+import { findTaskCard, SortableTaskCard } from "./SortableTaskCard";
 
 type ColumnIds = Record<TaskStatus, string[]>;
 
@@ -61,6 +62,17 @@ function columnOf(columns: ColumnIds, id: UniqueIdentifier): TaskStatus | null {
     TASK_STATUSES.find((status) => columns[status].includes(String(id))) ??
     null
   );
+}
+
+/** How long a dropped card takes to glide into its slot. */
+const DROP_MS = 260;
+
+/** A card dropped on Done bursts into confetti as it settles into its slot. */
+function celebrateLanding(taskId: string) {
+  window.setTimeout(() => {
+    const card = findTaskCard(taskId);
+    if (card) celebrateFrom(card);
+  }, DROP_MS * 0.75);
 }
 
 const SCREEN_READER_INSTRUCTIONS = {
@@ -246,12 +258,13 @@ export function BoardDnd({
 
     const neighbours = ids.filter((id) => id !== activeId).flatMap((id) => tasksById.get(id) ?? []);
     onMove(activeId, status, orderAtIndex(neighbours, index));
+    if (status === "done" && task.status !== "done") celebrateLanding(activeId);
   }
 
   const dropAnimation: DropAnimation | null = reduceMotion
     ? null
     : {
-        duration: 260,
+        duration: DROP_MS,
         easing: "cubic-bezier(0.2, 0.9, 0.25, 1.15)",
         sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.4" } } }),
       };
