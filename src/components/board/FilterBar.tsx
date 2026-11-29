@@ -3,20 +3,41 @@
 import type { ReactNode } from "react";
 import { PriorityIcon } from "@/components/task/PriorityIcon";
 import { Button } from "@/components/ui/Button";
-import { XIcon } from "@/components/ui/icons";
-import { Segmented } from "@/components/ui/Segmented";
+import { LayersIcon, MonthIcon, WeekIcon, XIcon } from "@/components/ui/icons";
+import { Segmented, type SegmentTone } from "@/components/ui/Segmented";
 import { cn } from "@/lib/cn";
 import { hasActiveFilters, HORIZON_FILTERS, type HorizonFilter } from "@/lib/domain/filters";
-import { PRIORITIES, PRIORITY_LABEL } from "@/lib/domain/task";
+import { PRIORITIES, PRIORITY_LABEL, type Priority } from "@/lib/domain/task";
 import { labelTone } from "@/lib/label-tone";
 import { useBoardFilters } from "@/lib/stores/board-filters";
 
-const HORIZON_LABEL: Record<HorizonFilter, string> = {
-  all: "All",
-  week: "This week",
-  month: "This month",
+/** Each horizon in its own colour: navy for everything, blue for the week, plum for the month. */
+const HORIZON: Record<HorizonFilter, { label: string; icon: ReactNode; tone: SegmentTone }> = {
+  all: {
+    label: "All",
+    icon: <LayersIcon className="size-4" />,
+    tone: { idle: "text-nav", thumb: "bg-nav shadow-card", active: "text-nav-fg" },
+  },
+  week: {
+    label: "This week",
+    icon: <WeekIcon className="size-4" />,
+    tone: { idle: "text-info", thumb: "bg-info shadow-card", active: "text-on-brand" },
+  },
+  month: {
+    label: "This month",
+    icon: <MonthIcon className="size-4" />,
+    tone: { idle: "text-plum", thumb: "bg-plum shadow-card", active: "text-on-brand" },
+  },
 };
-const HORIZON_OPTIONS = HORIZON_FILTERS.map((value) => ({ value, label: HORIZON_LABEL[value] }));
+const HORIZON_OPTIONS = HORIZON_FILTERS.map((value) => ({ value, ...HORIZON[value] }));
+
+/** A pressed priority chip takes its icon's hue. */
+const PRIORITY_PRESSED: Record<Priority, string> = {
+  low: "border-slate/45 bg-slate/10 text-slate",
+  medium: "border-info/45 bg-info/10 text-info",
+  high: "border-warning/45 bg-warning/10 text-warning",
+  urgent: "border-danger/45 bg-danger/10 text-danger",
+};
 
 export function FilterBar({
   labels,
@@ -45,23 +66,11 @@ export function FilterBar({
     >
       <Segmented
         label="Planning horizon"
+        size="md"
         value={filters.horizon}
         options={HORIZON_OPTIONS}
         onChange={setHorizon}
       />
-
-      <ChipGroup label="Priority">
-        {PRIORITIES.map((priority) => (
-          <Chip
-            key={priority}
-            pressed={filters.priorities.includes(priority)}
-            onClick={() => togglePriority(priority)}
-          >
-            <PriorityIcon priority={priority} className="size-3.5" />
-            {PRIORITY_LABEL[priority]}
-          </Chip>
-        ))}
-      </ChipGroup>
 
       {labelChips.length > 0 && (
         <ChipGroup label="Labels">
@@ -85,6 +94,24 @@ export function FilterBar({
           </Button>
         </div>
       )}
+
+      {/* Pushed to the far right of the row. */}
+      <ChipGroup label="Priority" className="md:ml-auto">
+        {PRIORITIES.map((priority) => (
+          <Chip
+            key={priority}
+            pressed={filters.priorities.includes(priority)}
+            pressedClassName={PRIORITY_PRESSED[priority]}
+            onClick={() => togglePriority(priority)}
+          >
+            <PriorityIcon
+              priority={priority}
+              className="transition-transform duration-300 ease-spring group-hover:scale-115 group-hover:-rotate-8"
+            />
+            {PRIORITY_LABEL[priority]}
+          </Chip>
+        ))}
+      </ChipGroup>
     </div>
   );
 }
@@ -103,19 +130,26 @@ function ChipGroup({
 
 function Chip({
   pressed,
+  pressedClassName = "border-brand/45 bg-brand/10 text-brand-text",
   onClick,
   children,
-}: Readonly<{ pressed: boolean; onClick: () => void; children: ReactNode }>) {
+}: Readonly<{
+  pressed: boolean;
+  /** Border, fill and text while pressed. */
+  pressedClassName?: string;
+  onClick: () => void;
+  children: ReactNode;
+}>) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 active:scale-95",
+        "group inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 hover:-translate-y-px active:scale-95",
         pressed
-          ? "border-brand/45 bg-brand/10 text-brand-text"
-          : "border-line bg-surface text-fg-secondary hover:-translate-y-px hover:border-line-strong hover:text-fg hover:shadow-card",
+          ? cn(pressedClassName, "shadow-card")
+          : "border-line bg-surface text-fg-secondary hover:border-line-strong hover:text-fg hover:shadow-card",
       )}
     >
       {children}

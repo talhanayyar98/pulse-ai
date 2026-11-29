@@ -91,6 +91,9 @@
   --animate-ping-soft: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-toast-timer: toast-timer linear forwards;
+  --animate-letter-wave: letter-wave 5s var(--ease-out-expo) infinite backwards;
+  --animate-rail-sheen: rail-sheen 1100ms var(--ease-out-expo);
+  --animate-float-icon: float-icon 26s ease-in-out infinite;
 
   /*
    * Views and panels: rise out of a soft blur. Entrances start at 1% opacity, not 0: Chrome
@@ -153,6 +156,46 @@
     }
     to {
       stroke-dashoffset: -100;
+    }
+  }
+
+  /*
+   * The folded Backlog rail's letters: every few seconds a pulse runs down the word, lifting
+   * each letter in turn. Stagger with an inline animation-delay.
+   */
+  @keyframes letter-wave {
+    0%,
+    16%,
+    100% {
+      transform: none;
+    }
+    7% {
+      transform: translateY(-0.14em) scale(1.12);
+    }
+  }
+
+  /* A light band running down a rail, top to bottom. Animates `translate`, which the band's
+     resting -translate-y-full also sets, so the two don't add up. */
+  @keyframes rail-sheen {
+    from {
+      translate: 0 -100%;
+    }
+    to {
+      translate: 0 100%;
+    }
+  }
+
+  /* Background doodles: a slow, lazy loop. Vary duration and delay per icon. */
+  @keyframes float-icon {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    33% {
+      transform: translate3d(14px, -18px, 0) rotate(8deg);
+    }
+    66% {
+      transform: translate3d(-10px, -8px, 0) rotate(-6deg);
     }
   }
 
@@ -428,6 +471,12 @@
     font-variant-numeric: lining-nums;
     font-variation-settings: "SOFT" 50;
     letter-spacing: -0.01em;
+  }
+
+  /* Tailwind 4 leaves buttons on the arrow cursor; anything clickable shows a pointer. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 
   * {

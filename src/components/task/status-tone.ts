@@ -17,6 +17,8 @@ export const STATUS_TONE: Record<
     ring: string;
     /** Filled count badge. */
     count: string;
+    /** Text in the column's hue (the folded rail's name). */
+    text: string;
   }
 > = {
   backlog: {
@@ -25,6 +27,7 @@ export const STATUS_TONE: Record<
     border: "border-slate/20 border-t-slate",
     ring: "ring-slate/40",
     count: "bg-slate text-on-brand",
+    text: "text-slate",
   },
   todo: {
     dot: "bg-info",
@@ -32,6 +35,7 @@ export const STATUS_TONE: Record<
     border: "border-info/20 border-t-info",
     ring: "ring-info/40",
     count: "bg-info text-on-brand",
+    text: "text-info",
   },
   in_progress: {
     dot: "bg-progress",
@@ -39,6 +43,7 @@ export const STATUS_TONE: Record<
     border: "border-progress/20 border-t-progress",
     ring: "ring-progress/40",
     count: "bg-progress text-on-brand",
+    text: "text-progress",
   },
   done: {
     dot: "bg-success",
@@ -46,5 +51,6 @@ export const STATUS_TONE: Record<
     border: "border-success/20 border-t-success",
     ring: "ring-success/40",
     count: "bg-success text-on-brand",
+    text: "text-success",
   },
 };
