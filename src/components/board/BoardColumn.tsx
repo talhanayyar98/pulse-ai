@@ -116,32 +116,22 @@ export function BoardColumn({
 }
 
 /**
- * A folded column's name, one upright capital per line, stacked tightly under the count.
- * The letters are sized from the rail's height (container query units), so they're big on a
- * tall rail and still fit a short one. A slow wave lifts them one after another, like a pulse.
+ * A folded column's name, one upright capital per line, stacked under the count, in the
+ * display face at regular weight. The letters are sized from the rail's height (container
+ * query units), so they're big on a tall rail and still fit a short one.
  */
 function RailName({ label, className }: Readonly<{ label: string; className: string }>) {
   return (
     <span
       className={cn(
-        "[container-type:size] order-last flex min-h-0 w-full flex-1 flex-col items-center font-display leading-[0.9] uppercase",
+        "[container-type:size] order-last flex min-h-0 w-full flex-1 flex-col items-center font-display leading-[2.15] font-normal uppercase transition-colors duration-300 group-hover/rail:text-fg",
         className,
       )}
     >
       {[...label].map((letter, index) => (
-        <span
-          // Letters repeat, so the position is their identity.
-          key={index}
-          className="block text-[clamp(1.125rem,min(10.5cqh,75cqw),2.5rem)] transition-[translate,color] duration-500 ease-spring group-hover/rail:translate-x-0.5 group-hover/rail:text-fg"
-          style={{ transitionDelay: `${index * 35}ms` }}
-        >
-          <span
-            className="block animate-letter-wave"
-            // The first wave waits for the rail's entrance to finish.
-            style={{ animationDelay: `${1200 + index * 120}ms` }}
-          >
-            {letter}
-          </span>
+        // Letters repeat, so the position is their identity.
+        <span key={index} className="block text-[clamp(1.125rem,min(10.5cqh,75cqw),2.5rem)]">
+          {letter}
         </span>
       ))}
     </span>

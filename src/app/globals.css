@@ -91,7 +91,6 @@
   --animate-ping-soft: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-toast-timer: toast-timer linear forwards;
-  --animate-letter-wave: letter-wave 5s var(--ease-out-expo) infinite backwards;
   --animate-rail-sheen: rail-sheen 1100ms var(--ease-out-expo);
   --animate-float-icon: float-icon 26s ease-in-out infinite;
 
@@ -156,21 +155,6 @@
     }
     to {
       stroke-dashoffset: -100;
-    }
-  }
-
-  /*
-   * The folded Backlog rail's letters: every few seconds a pulse runs down the word, lifting
-   * each letter in turn. Stagger with an inline animation-delay.
-   */
-  @keyframes letter-wave {
-    0%,
-    16%,
-    100% {
-      transform: none;
-    }
-    7% {
-      transform: translateY(-0.14em) scale(1.12);
     }
   }
 
