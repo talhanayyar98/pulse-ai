@@ -49,7 +49,7 @@ export function BoardColumn({
       className={cn(
         // Width (and, from xl, flex-grow) animate, so a folding column slides like a drawer.
         "relative flex shrink-0 snap-start flex-col rounded-2xl border border-t-[3px] transition-[width,flex-grow,box-shadow] duration-500 ease-out-expo xl:min-w-0",
-        folded ? "w-14 xl:grow-0" : "w-[min(20rem,82vw)] xl:w-0 xl:grow",
+        folded ? "w-16 xl:grow-0" : "w-[min(20rem,82vw)] xl:w-0 xl:grow",
         // Clips the column's content while it slides open or shut.
         fold && "overflow-hidden",
         tone.soft,
@@ -65,15 +65,18 @@ export function BoardColumn({
           aria-label={`Open ${label}, ${count === 1 ? "1 task" : `${count} tasks`}`}
           title={`Open ${label}`}
           onClick={fold.onToggle}
-          className="group/rail flex flex-1 animate-view-in flex-col items-center gap-3 px-2 pt-3.5 pb-4 text-fg -outline-offset-4 transition-colors duration-200 hover:bg-fg/4"
+          className="group/rail relative isolate flex flex-1 animate-view-in flex-col items-center gap-3 px-1.5 pt-3.5 pb-4 -outline-offset-4 transition-colors duration-300 hover:bg-fg/4"
         >
-          <ChevronRightIcon className="size-4 text-fg-muted transition-transform duration-300 ease-spring group-hover/rail:translate-x-0.5 group-hover/rail:text-fg" />
+          {/* A band of light runs down the rail on hover. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 -translate-y-full bg-linear-to-b from-transparent via-white/70 to-transparent group-hover/rail:animate-rail-sheen"
+          />
+          <ChevronRightIcon className="size-4 shrink-0 text-fg-muted transition-transform duration-300 ease-spring group-hover/rail:translate-x-0.5 group-hover/rail:text-fg" />
           {/* The name comes first in the DOM (with a space before the count), so the button's
               text reads "Backlog 3", as its label does; `order` still shows the count on top. */}
-          <span className="order-last font-display text-lg leading-none whitespace-nowrap [writing-mode:vertical-rl]">
-            {label}
-          </span>{" "}
-          <CountBadge count={count} className={tone.count} />
+          <RailName label={label} className={tone.text} />{" "}
+          <CountBadge count={count} className={cn("shrink-0", tone.count)} />
         </button>
       ) : (
         // Fixed minimum width: while the column slides open, cards are revealed, not squeezed.
@@ -109,6 +112,29 @@ export function BoardColumn({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * A folded column's name, one upright capital per line, stacked under the count, in the
+ * display face at regular weight. The letters are sized from the rail's height (container
+ * query units), so they're big on a tall rail and still fit a short one.
+ */
+function RailName({ label, className }: Readonly<{ label: string; className: string }>) {
+  return (
+    <span
+      className={cn(
+        "[container-type:size] order-last flex min-h-0 w-full flex-1 flex-col items-center font-display leading-[2.15] font-normal uppercase transition-colors duration-300 group-hover/rail:text-fg",
+        className,
+      )}
+    >
+      {[...label].map((letter, index) => (
+        // Letters repeat, so the position is their identity.
+        <span key={index} className="block text-[clamp(1.125rem,min(10.5cqh,75cqw),2.5rem)]">
+          {letter}
+        </span>
+      ))}
+    </span>
   );
 }
 

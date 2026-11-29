@@ -7,25 +7,36 @@ import { Kbd } from "@/components/ui/Kbd";
 import { springs } from "@/lib/motion";
 import { useUi } from "@/lib/stores/ui";
 
-/** Sidebar: the gradient "New task" CTA plus a search entry point that teaches ⌘K. */
-export function SidebarQuickActions() {
+/**
+ * Top right of every view, from md (phones have the floating button): the gradient "New task"
+ * CTA, teaching its N shortcut.
+ */
+export function NewTaskButton() {
   const openPalette = useUi((state) => state.openPalette);
+  // The wrapper hides it: Button's own inline-flex would clash with a `hidden` class.
   return (
-    <div className="mb-6 flex flex-col gap-1.5">
+    <div className="hidden shrink-0 md:block">
       <Button
         variant="primary"
-        className="group w-full justify-between"
+        className="group gap-2.5"
         aria-keyshortcuts="N"
         onClick={() => openPalette("create")}
       >
-        <span className="flex items-center gap-2">
-          <PlusIcon className="size-4 transition-transform duration-300 ease-spring group-hover:rotate-90" />
-          New task
-        </span>
+        <PlusIcon className="size-4 transition-transform duration-300 ease-spring group-hover:rotate-90" />
+        New task
         <Kbd hint className="border-white/40">
           N
         </Kbd>
       </Button>
+    </div>
+  );
+}
+
+/** Sidebar: a search entry point that teaches ⌘K. */
+export function SidebarQuickActions() {
+  const openPalette = useUi((state) => state.openPalette);
+  return (
+    <div className="mb-6 flex flex-col gap-1.5">
       <Button
         variant="navGhost"
         className="group w-full justify-between"
