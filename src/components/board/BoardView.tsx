@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { LoadError } from "@/components/empty/LoadError";
 import { useWeekStartsOn } from "@/lib/client/settings";
 import { useTaskActions, useTasks } from "@/lib/client/tasks";
@@ -8,6 +8,7 @@ import { hasActiveFilters, matchesFilters, splitDoneTasks } from "@/lib/domain/f
 import { normalizeLabels, type Task, tasksInColumn } from "@/lib/domain/task";
 import { TASK_STATUSES, type TaskStatus } from "@/lib/domain/task-status";
 import { useNow } from "@/lib/hooks/use-now";
+import { useRehydrate } from "@/lib/hooks/use-rehydrate";
 import { useBoardFilters } from "@/lib/stores/board-filters";
 import { BoardDnd } from "./BoardDnd";
 import { DoneOlderToggle } from "./DoneOlderToggle";
@@ -28,9 +29,7 @@ export function BoardView() {
   const weekStartsOn = useWeekStartsOn();
 
   // Saved filters are applied after hydration (the page itself is static).
-  useEffect(() => {
-    void useBoardFilters.persist.rehydrate();
-  }, []);
+  useRehydrate(useBoardFilters);
 
   const visible = useMemo(
     () => tasks.filter((task) => matchesFilters(task, filters, now, weekStartsOn)),

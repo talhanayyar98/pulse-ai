@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { deriveNotifications, type TaskNotification } from "@/lib/domain/notifications";
 import { useNow } from "@/lib/hooks/use-now";
+import { useRehydrate } from "@/lib/hooks/use-rehydrate";
 import { useNotificationState } from "@/lib/stores/notifications";
 import { api } from "./api";
 import { notificationsKey } from "./query-keys";
@@ -39,9 +40,7 @@ export function useNotifications(): { items: NotificationView[]; unseenCount: nu
   const seen = useNotificationState((state) => state.seen);
   const read = useNotificationState((state) => state.read);
 
-  useEffect(() => {
-    void useNotificationState.persist.rehydrate();
-  }, []);
+  useRehydrate(useNotificationState);
 
   return useMemo(() => {
     const seenIds = new Set(seen);
