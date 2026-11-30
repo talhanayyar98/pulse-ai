@@ -5,7 +5,7 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "rea
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/hooks/use-is-client";
-import { initialFocusIn, setBackgroundInert, trapTab } from "@/lib/modal";
+import { handleDialogKeys, initialFocusIn, setBackgroundInert } from "@/lib/modal";
 import { springs } from "@/lib/motion";
 
 const PANEL_MOTION: Record<"dialog" | "drawer", HTMLMotionProps<"div">> = {
@@ -120,12 +120,7 @@ function OverlayPanel({
   }, [isPresent]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    trapTab(event, panelRef.current);
+    handleDialogKeys(event, panelRef.current, { onClose });
   }
 
   return (

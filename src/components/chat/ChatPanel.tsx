@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/hooks/use-media-query";
-import { initialFocusIn, setBackgroundInert, trapTab } from "@/lib/modal";
+import { handleDialogKeys, initialFocusIn, setBackgroundInert } from "@/lib/modal";
 import { springs } from "@/lib/motion";
 import { useChat } from "@/lib/stores/chat";
 import { ChatHeader } from "./ChatHeader";
@@ -86,12 +86,7 @@ export function ChatPanel({
   }, [isPresent, bubbleRef]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      closeChat();
-      return;
-    }
-    if (modal) trapTab(event, panelRef.current);
+    handleDialogKeys(event, panelRef.current, { onClose: closeChat, trap: modal });
   }
 
   return (
