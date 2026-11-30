@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { type BoardFilters, type HorizonFilter, NO_FILTERS } from "@/lib/domain/filters";
 import type { Priority } from "@/lib/domain/task";
+import { toggle } from "@/lib/toggle";
 
 interface BoardFiltersState {
   filters: BoardFilters;
@@ -9,12 +10,6 @@ interface BoardFiltersState {
   togglePriority: (priority: Priority) => void;
   toggleLabel: (label: string) => void;
   clear: () => void;
-}
-
-function toggle<T>(values: readonly T[], value: T, same: (a: T, b: T) => boolean = Object.is): T[] {
-  return values.some((existing) => same(existing, value))
-    ? values.filter((existing) => !same(existing, value))
-    : [...values, value];
 }
 
 const sameLabel = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
