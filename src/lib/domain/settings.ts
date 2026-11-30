@@ -5,6 +5,7 @@ import {
   type ReminderPolicy,
   timeOfDaySchema,
 } from "./reminders";
+import { sameJson } from "./same-json";
 
 /** The days a week may start on, numbered as date-fns does (0 = Sunday). */
 export const WEEK_START_DAYS = [1, 0, 6] as const;
@@ -61,7 +62,7 @@ export function reminderSettingsChanged(previous: Settings, next: Settings): boo
   return (
     previous.timeZone !== next.timeZone ||
     previous.allDayReminderTime !== next.allDayReminderTime ||
-    JSON.stringify(previous.defaultReminders) !== JSON.stringify(next.defaultReminders)
+    !sameJson(previous.defaultReminders, next.defaultReminders)
   );
 }
 
