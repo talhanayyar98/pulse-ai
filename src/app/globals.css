@@ -93,6 +93,7 @@
   --animate-toast-timer: toast-timer linear forwards;
   --animate-rail-sheen: rail-sheen 1100ms var(--ease-out-expo);
   --animate-float-icon: float-icon 26s ease-in-out infinite;
+  --animate-typing: typing 1.2s ease-in-out infinite;
 
   /*
    * Views and panels: rise out of a soft blur. Entrances start at 1% opacity, not 0: Chrome
@@ -180,6 +181,20 @@
     }
     66% {
       transform: translate3d(-10px, -8px, 0) rotate(-6deg);
+    }
+  }
+
+  /* The chat's typing dots: each hops in turn (stagger with an inline animation-delay). */
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.4;
+    }
+    30% {
+      transform: translateY(-3px);
+      opacity: 1;
     }
   }
 

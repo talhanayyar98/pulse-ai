@@ -5,17 +5,8 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "rea
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/hooks/use-is-client";
+import { initialFocusIn, setBackgroundInert, trapTab } from "@/lib/modal";
 import { springs } from "@/lib/motion";
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/** Background (#app-root) is inert while any overlay is open; counted so overlays can stack. */
-let openOverlays = 0;
-function setBackgroundInert(open: boolean) {
-  openOverlays += open ? 1 : -1;
-  document.getElementById("app-root")?.toggleAttribute("inert", openOverlays > 0);
-}
 
 const PANEL_MOTION: Record<"dialog" | "drawer", HTMLMotionProps<"div">> = {
   dialog: {
@@ -101,12 +92,7 @@ function OverlayPanel({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
     setBackgroundInert(true);
-    const initial =
-      initialFocus === "panel"
-        ? panel
-        : (panel?.querySelector<HTMLElement>("[data-autofocus]") ??
-          panel?.querySelector<HTMLElement>(FOCUSABLE) ??
-          panel);
+    const initial = initialFocus === "panel" || !panel ? panel : initialFocusIn(panel);
     initial?.focus();
 
     let released = false;
@@ -139,19 +125,7 @@ function OverlayPanel({
       onClose();
       return;
     }
-    if (event.key !== "Tab") return;
-    const focusable = [...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    if (!first || !last) {
-      event.preventDefault();
-    } else if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapTab(event, panelRef.current);
   }
 
   return (

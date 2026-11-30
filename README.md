@@ -81,8 +81,9 @@ Integration and e2e tests need MongoDB running. First Playwright run on a new ma
 | Move or reorder a task     | Drag the card       | Long-press, then drag | `Space` to lift, arrows to move, `Space` to drop, `Esc` to cancel |
 | Complete a task            | Drag it to **Done** | Long-press, then drag | As above, or **Complete** in the task drawer                      |
 | Close the palette / drawer | Click outside       | Tap outside           | `Esc`                                                             |
+| Open or close the chat     | Chat bubble         | Chat button above +   | `C`                                                               |
 
-**Arrow keys** move focus between tasks once one is focused (`Tab` to it): `↑` `↓` within a column, `←` `→` to the next column that has tasks, at the same position or the nearest one. They work the same in Week and Month, with days in place of columns; in Week, the **Unscheduled** tray runs left to right, and `↓` goes from it to the first day with tasks. While a task is lifted with `Space`, the arrows move it instead. `1` `2` `3` work anywhere except while typing or with a dialog open; the sidebar shows them next to each view.
+**Arrow keys** move focus between tasks once one is focused (`Tab` to it): `↑` `↓` within a column, `←` `→` to the next column that has tasks, at the same position or the nearest one. They work the same in Week and Month, with days in place of columns; in Week, the **Unscheduled** tray runs left to right, and `↓` goes from it to the first day with tasks. While a task is lifted with `Space`, the arrows move it instead. `1` `2` `3` work anywhere except while typing or with a dialog open; the sidebar shows them next to each view. `C` follows the same rules as `N`.
 
 **Completing a task** (the round **Complete** check at the top of the task drawer, choosing Done in its status menu, or dropping a card on **Done**) sets off a small burst of confetti. Unticking **Complete** reopens the task in **To Do**.
 
@@ -184,6 +185,20 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 - A repeating task has one real task at a time. Completing it (in the drawer, or by dragging it to Done) adds the next one to To Do with its subtasks unticked. If you complete it late, the next one is scheduled from today rather than in the past. Reopening the completed task takes that next one back, as long as you haven't changed it.
 - Upcoming repeats appear as dashed chips in Week and Month; clicking one opens the current task.
 - Dates are worked out in your local time, so "Mondays 9:00 AM" stays at 9:00 AM when the clocks change.
+
+## Assistant chat (preview)
+
+The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. **No assistant is connected yet:** replies come from a stand-in in the browser tab (`src/lib/client/chat/stand-in.ts`) that streams back a short preview note, so the interface can be used end to end before the server side exists. Nothing is saved, and a reload empties the chat.
+
+- **Desktop:** a floating card above the bubble. It doesn't block the page, so you can keep working on the board while it's open. It stays below the view header on short windows.
+- **Phones:** a full-screen sheet; the page behind it is inert until you close it.
+- **Writing:** `Enter` sends and `Shift+Enter` starts a new line; the box grows to about six lines and counts characters past 3,600 (the limit is 4,000). While a reply streams in, Send turns into **Stop**, which keeps what arrived and marks it "Stopped". You can draft your next message meanwhile.
+- **Starting points:** a new chat offers three example questions; clicking one sends it.
+- **New chat** (the pen icon) clears the conversation; `Esc` or the × closes the panel and puts focus back on the bubble. A brass dot on the bubble means a reply finished while the chat was closed.
+- **Offline:** the text box is turned off and says "Chat needs a connection".
+- **Accessibility:** finished replies are read out once by screen readers (the streaming text isn't); the typing dots hold still under reduced motion.
+
+The browser and whatever answers it speak the events in `src/lib/domain/chat.ts` through the `ChatTransport` seam (`src/lib/client/chat/transport.ts`). The next phase swaps the stand-in for a WebSocket to the server, which adds saved history, live updates across tabs and rate limits.
 
 ## Working offline
 

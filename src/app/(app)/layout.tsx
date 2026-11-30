@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChatDock } from "@/components/chat/ChatDock";
 import { CommandPalette } from "@/components/command/CommandPalette";
 import { PushPrompt } from "@/components/notifications/PushPrompt";
 import { PushSync } from "@/components/notifications/PushSync";
@@ -40,6 +41,7 @@ export default function AppLayout({ children }: Readonly<{ children: ReactNode }
         <BottomNav />
         <NewTaskFab />
       </div>
+      <ChatDock />
       <SessionGuard />
       <SyncNotices />
       <ReminderNotices />
