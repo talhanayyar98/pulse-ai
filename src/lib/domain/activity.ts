@@ -1,3 +1,4 @@
+import { sameJson } from "./same-json";
 import type { Task } from "./task";
 import type { TaskStatus } from "./task-status";
 
@@ -30,10 +31,6 @@ const UPDATABLE_FIELDS = [
 ] as const satisfies readonly (keyof Task)[];
 type UpdatableField = (typeof UPDATABLE_FIELDS)[number];
 
-function sameValue(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 /** Events describing what changed between the stored task (`previous`) and the incoming one. */
 export function deriveActivity(previous: Task | null, next: Task): ActivityEvent[] {
   if (previous === null) {
@@ -59,7 +56,7 @@ export function deriveActivity(previous: Task | null, next: Task): ActivityEvent
     events.push({ type: "rescheduled", payload: { from: previous.dueAt, to: next.dueAt } });
   }
 
-  const fields = UPDATABLE_FIELDS.filter((field) => !sameValue(previous[field], next[field]));
+  const fields = UPDATABLE_FIELDS.filter((field) => !sameJson(previous[field], next[field]));
   if (fields.length > 0) events.push({ type: "updated", payload: { fields } });
 
   return events;

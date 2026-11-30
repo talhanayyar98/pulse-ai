@@ -1,13 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import { deriveNotifications, type TaskNotification } from "@/lib/domain/notifications";
 import { useNow } from "@/lib/hooks/use-now";
+import { useRehydrate } from "@/lib/hooks/use-rehydrate";
 import { useNotificationState } from "@/lib/stores/notifications";
 import { api } from "./api";
 import { notificationsKey } from "./query-keys";
-import { useSession } from "./session";
+import { useSignedIn } from "./session";
 import { useTasks } from "./tasks";
 
 /**
@@ -15,12 +17,12 @@ import { useTasks } from "./tasks";
  * a push arrives, so reminders show up in the app even on a device without notifications.
  */
 export function useSentNotifications() {
-  const session = useSession();
+  const signedIn = useSignedIn();
   return useQuery({
     queryKey: notificationsKey,
     queryFn: api.listNotifications,
-    enabled: Boolean(session.data),
-    refetchInterval: 60_000,
+    enabled: signedIn,
+    refetchInterval: MINUTE_MS,
   });
 }
 
@@ -39,9 +41,7 @@ export function useNotifications(): { items: NotificationView[]; unseenCount: nu
   const seen = useNotificationState((state) => state.seen);
   const read = useNotificationState((state) => state.read);
 
-  useEffect(() => {
-    void useNotificationState.persist.rehydrate();
-  }, []);
+  useRehydrate(useNotificationState);
 
   return useMemo(() => {
     const seenIds = new Set(seen);

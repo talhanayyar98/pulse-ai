@@ -1,6 +1,7 @@
 import { tz } from "@date-fns/tz";
 import { set, startOfDay, subDays, subHours, subMinutes, subWeeks } from "date-fns";
 import { z } from "zod";
+import { sameJson } from "./same-json";
 import type { Task } from "./task";
 
 /*
@@ -178,6 +179,6 @@ export function affectsReminders(previous: Task | null, next: Task): boolean {
     previous.dueAt !== next.dueAt ||
     previous.allDay !== next.allDay ||
     silenced(previous) !== silenced(next) ||
-    JSON.stringify(previous.reminders) !== JSON.stringify(next.reminders)
+    !sameJson(previous.reminders, next.reminders)
   );
 }

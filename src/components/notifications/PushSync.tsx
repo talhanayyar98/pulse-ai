@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { usePush } from "@/lib/client/push";
-import { useSession } from "@/lib/client/session";
+import { useSignedIn } from "@/lib/client/session";
+import { useRehydrate } from "@/lib/hooks/use-rehydrate";
 
 /**
  * Keeps this device's notification state current: on sign-in it registers an existing
@@ -10,11 +11,9 @@ import { useSession } from "@/lib/client/session";
  * settings. Renders nothing.
  */
 export function PushSync() {
-  const signedIn = Boolean(useSession().data);
+  const signedIn = useSignedIn();
 
-  useEffect(() => {
-    void usePush.persist.rehydrate();
-  }, []);
+  useRehydrate(usePush);
 
   useEffect(() => {
     if (!signedIn) return;

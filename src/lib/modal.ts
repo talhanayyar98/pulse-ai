@@ -19,8 +19,8 @@ export function setBackgroundInert(open: boolean) {
   document.getElementById("app-root")?.toggleAttribute("inert", openLayers > 0);
 }
 
-/** Keeps Tab and Shift+Tab cycling inside a modal layer. Call from its keydown handler. */
-export function trapTab(event: KeyboardEvent<HTMLElement>, panel: HTMLElement | null) {
+/** Keeps Tab and Shift+Tab cycling inside a modal layer. */
+function trapTab(event: KeyboardEvent<HTMLElement>, panel: HTMLElement | null) {
   if (event.key !== "Tab") return;
   const focusable = [...(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
   const first = focusable[0];
@@ -34,4 +34,21 @@ export function trapTab(event: KeyboardEvent<HTMLElement>, panel: HTMLElement | 
     event.preventDefault();
     first.focus();
   }
+}
+
+/**
+ * Keydown for a dialog layer: Escape closes it (and goes no further, so only the top layer
+ * closes), and with `trap` Tab stays inside it.
+ */
+export function handleDialogKeys(
+  event: KeyboardEvent<HTMLElement>,
+  panel: HTMLElement | null,
+  { onClose, trap = true }: { onClose: () => void; trap?: boolean },
+) {
+  if (event.key === "Escape") {
+    event.stopPropagation();
+    onClose();
+    return;
+  }
+  if (trap) trapTab(event, panel);
 }

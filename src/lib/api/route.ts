@@ -34,6 +34,11 @@ export function route(handler: Handler): Handler {
   };
 }
 
+/** An empty success: the write happened and there is nothing to send back. */
+export function noContent(): Response {
+  return new Response(null, { status: 204 });
+}
+
 export async function requireUserId(): Promise<string> {
   const session = await auth();
   const userId = session?.user?.id;

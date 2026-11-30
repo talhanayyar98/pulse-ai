@@ -1,5 +1,6 @@
 import { addDays } from "date-fns";
 import { z } from "zod";
+import { DAY_MS } from "./duration";
 import { deadline, DUE_SOON_MS, isDueSoon, isOverdue } from "./filters";
 import type { Task } from "./task";
 import { taskIdSchema } from "./task-id";
@@ -41,7 +42,7 @@ export interface TaskNotification {
 /** An In Progress task untouched (status-wise) for this long is flagged as stuck. */
 export const STUCK_AFTER_DAYS = 7;
 /** Finished tasks are celebrated for this long. */
-export const RECENTLY_COMPLETED_MS = 24 * 60 * 60 * 1000;
+export const RECENTLY_COMPLETED_MS = DAY_MS;
 
 function notification(kind: NotificationKind, task: Task, at: Date, ref: Date): TaskNotification {
   return { id: `${kind}:${task.id}:${ref.toISOString()}`, kind, task, at, ref };

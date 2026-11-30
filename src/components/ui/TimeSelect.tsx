@@ -3,7 +3,13 @@
 import type { Ref } from "react";
 import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { type ClockParts, fromClockParts, type Meridiem, toClockParts } from "@/lib/clock";
+import {
+  type ClockParts,
+  fromClockParts,
+  type Meridiem,
+  toClockParts,
+  twoDigits,
+} from "@/lib/clock";
 
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
 const MINUTE_STEP = 5;
@@ -74,7 +80,7 @@ export function TimeSelect({
       >
         {minutes.map((minute) => (
           <option key={minute} value={minute}>
-            {String(minute).padStart(2, "0")}
+            {twoDigits(minute)}
           </option>
         ))}
       </select>

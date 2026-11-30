@@ -1,6 +1,7 @@
 import { connectDb } from "@/lib/db/connect";
 import { ReminderModel } from "@/lib/db/models/reminder";
 import { TaskModel } from "@/lib/db/models/task";
+import { HOUR_MS } from "@/lib/domain/duration";
 import {
   type ReminderPolicy,
   type ScheduledReminder,
@@ -13,7 +14,7 @@ import { toTask } from "./task-mapper";
  * A reminder this late isn't sent: by then the task's own state (due soon, overdue) says more.
  * Within it, an edit made offline before a reminder time but synced after it still reminds.
  */
-export const MAX_LATENESS_MS = 12 * 60 * 60 * 1000;
+export const MAX_LATENESS_MS = 12 * HOUR_MS;
 
 export function reminderId(taskId: string, { ruleId, fireAt }: ScheduledReminder): string {
   return `${taskId}|${ruleId}|${fireAt.toISOString()}`;

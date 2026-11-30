@@ -51,3 +51,15 @@ export function chatText(draft: string): string | null {
   const text = draft.trim();
   return text.length > 0 && text.length <= CHAT_MAX_LENGTH ? text : null;
 }
+
+/** A message the person wrote, as it's shown and saved. */
+export function userMessage(id: string, text: string, createdAt = new Date()): ChatMessage {
+  return {
+    id,
+    role: "user",
+    text,
+    status: "complete",
+    replyTo: null,
+    createdAt: createdAt.toISOString(),
+  };
+}

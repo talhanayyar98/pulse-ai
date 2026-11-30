@@ -1,5 +1,6 @@
 import { tz } from "@date-fns/tz";
 import { endOfDay, endOfMonth, endOfWeek, startOfMonth, startOfWeek, subDays } from "date-fns";
+import { DAY_MS } from "./duration";
 import type { WeekStartsOn } from "./settings";
 import type { Priority, Task } from "./task";
 
@@ -16,7 +17,7 @@ export interface BoardFilters {
 
 export const NO_FILTERS: BoardFilters = { horizon: "all", priorities: [], labels: [] };
 
-export const DUE_SOON_MS = 24 * 60 * 60 * 1000;
+export const DUE_SOON_MS = DAY_MS;
 
 /**
  * When the task is actually due: the end of the day for all-day tasks, on this device's clock

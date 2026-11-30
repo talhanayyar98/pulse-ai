@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { connectDb } from "@/lib/db/connect";
 import { type ReminderDoc, ReminderModel, type ReminderState } from "@/lib/db/models/reminder";
 import { TaskModel } from "@/lib/db/models/task";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import { deadline } from "@/lib/domain/filters";
 import type { PushMessage } from "@/lib/domain/push";
 import { isStillScheduled } from "@/lib/domain/reminders";
@@ -14,7 +15,7 @@ import { reminderPolicyFor } from "./settings";
 import { toTask } from "./task-mapper";
 
 /** How long a claim lasts; a dispatcher that dies mid-send frees its reminder after this. */
-const LEASE_MS = 2 * 60_000;
+const LEASE_MS = 2 * MINUTE_MS;
 /** Claims per reminder before giving up (each run tries a reminder at most once). */
 const MAX_ATTEMPTS = 5;
 /** A run stops claiming after this long; the next one (seconds later) carries on. */

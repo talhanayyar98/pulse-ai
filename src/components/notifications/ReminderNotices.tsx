@@ -4,12 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useSentNotifications } from "@/lib/client/notifications";
 import { notificationsKey } from "@/lib/client/query-keys";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import type { ServiceWorkerNotice } from "@/lib/domain/push";
 import { useToasts } from "@/lib/stores/toasts";
 import { useUi } from "@/lib/stores/ui";
 
 /** A reminder older than this when the app first hears of it is history, not news. */
-const FRESH_MS = 2 * 60_000;
+const FRESH_MS = 2 * MINUTE_MS;
 
 function isNotice(data: unknown): data is ServiceWorkerNotice {
   return typeof data === "object" && data !== null && "type" in data;

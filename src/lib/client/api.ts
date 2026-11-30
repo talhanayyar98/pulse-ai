@@ -37,6 +37,11 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
+/** A write carrying `data` as its JSON body. */
+function withJson(method: "POST" | "PUT" | "DELETE", data: unknown): RequestInit {
+  return { method, body: JSON.stringify(data) };
+}
+
 async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
   const response = await send(path, init);
   // Responses cross a trust boundary (and may come from an older deploy): validate them.
@@ -66,10 +71,7 @@ export const api = {
   },
 
   sync(ops: TaskPutOp[]): Promise<SyncResponse> {
-    return request("/api/sync", syncResponseSchema, {
-      method: "POST",
-      body: JSON.stringify({ ops }),
-    });
+    return request("/api/sync", syncResponseSchema, withJson("POST", { ops }));
   },
 
   async getSettings(): Promise<Settings> {
@@ -77,10 +79,7 @@ export const api = {
   },
 
   async putSettings(settings: Settings): Promise<Settings> {
-    const body = await request("/api/settings", settingsBodySchema, {
-      method: "PUT",
-      body: JSON.stringify({ settings }),
-    });
+    const body = await request("/api/settings", settingsBodySchema, withJson("PUT", { settings }));
     return body.settings;
   },
 
@@ -94,13 +93,10 @@ export const api = {
   },
 
   async savePushSubscription(subscription: PushSubscriptionJson): Promise<void> {
-    await send("/api/push/subscriptions", {
-      method: "POST",
-      body: JSON.stringify({ subscription }),
-    });
+    await send("/api/push/subscriptions", withJson("POST", { subscription }));
   },
 
   async deletePushSubscription(endpoint: string): Promise<void> {
-    await send("/api/push/subscriptions", { method: "DELETE", body: JSON.stringify({ endpoint }) });
+    await send("/api/push/subscriptions", withJson("DELETE", { endpoint }));
   },
 };

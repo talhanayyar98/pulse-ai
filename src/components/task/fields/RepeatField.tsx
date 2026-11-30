@@ -16,6 +16,7 @@ import { upcomingOccurrences } from "@/lib/domain/series";
 import type { Task, TaskPatch } from "@/lib/domain/task";
 import { useNow } from "@/lib/hooks/use-now";
 import { formatOccurrence, intervalUnit, WEEKDAY_NAME, weekdaysFrom } from "@/lib/recurrence-label";
+import { toggle } from "@/lib/toggle";
 
 type RepeatChoice = "none" | RecurrenceFreq;
 
@@ -30,9 +31,7 @@ const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 /** Adds or removes `value`, keeping the list sorted. */
 function toggled(values: readonly number[], value: number): number[] {
-  return values.includes(value)
-    ? values.filter((existing) => existing !== value)
-    : [...values, value].sort((a, b) => a - b);
+  return toggle(values, value).sort((a, b) => a - b);
 }
 
 /** Never / weekly on chosen weekdays / monthly on chosen days, every 1–12 weeks or months. */

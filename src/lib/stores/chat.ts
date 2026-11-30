@@ -8,7 +8,7 @@ import {
   isReplying,
 } from "@/lib/client/chat/thread";
 import type { ChatTransport, OpenChatTransport } from "@/lib/client/chat/transport";
-import { type ChatMessage, type ChatServerEvent, chatText } from "@/lib/domain/chat";
+import { type ChatServerEvent, chatText, userMessage } from "@/lib/domain/chat";
 
 /** What answers the chat: the in-tab stand-in until the server side exists. */
 const openTransport: OpenChatTransport = openStandIn;
@@ -69,14 +69,7 @@ export const useChat = create<ChatState>()((set, get) => ({
     const state = get();
     const text = chatText(draft);
     if (!transport || !state.connected || text === null || isReplying(state)) return false;
-    const message: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text,
-      status: "complete",
-      replyTo: null,
-      createdAt: new Date().toISOString(),
-    };
+    const message = userMessage(crypto.randomUUID(), text);
     set(addPending(threadOf(state), message));
     transport.send({ type: "send", id: message.id, text });
     return true;
