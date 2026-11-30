@@ -7,6 +7,7 @@ import { ChevronDownIcon, TrashIcon, XIcon } from "@/components/ui/icons";
 import { Overlay } from "@/components/ui/Overlay";
 import { Segmented } from "@/components/ui/Segmented";
 import { useTaskActions, useTasks } from "@/lib/client/tasks";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import {
   HORIZON_LABEL,
   HORIZONS,
@@ -211,7 +212,7 @@ function TaskFooter({ task, onDelete }: Readonly<{ task: Task; onDelete: () => v
   const [confirming, setConfirming] = useState(false);
   const now = useNow();
   const updated =
-    Math.abs(now.getTime() - Date.parse(task.updatedAt)) < 60_000
+    Math.abs(now.getTime() - Date.parse(task.updatedAt)) < MINUTE_MS
       ? "just now"
       : formatDistanceToNow(task.updatedAt, { addSuffix: true });
 

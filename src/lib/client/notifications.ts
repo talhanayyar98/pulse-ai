@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import { deriveNotifications, type TaskNotification } from "@/lib/domain/notifications";
 import { useNow } from "@/lib/hooks/use-now";
 import { useRehydrate } from "@/lib/hooks/use-rehydrate";
@@ -21,7 +22,7 @@ export function useSentNotifications() {
     queryKey: notificationsKey,
     queryFn: api.listNotifications,
     enabled: signedIn,
-    refetchInterval: 60_000,
+    refetchInterval: MINUTE_MS,
   });
 }
 

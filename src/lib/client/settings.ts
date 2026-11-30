@@ -1,6 +1,7 @@
 "use client";
 
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import { DEFAULT_SETTINGS, type Settings, type WeekStartsOn } from "@/lib/domain/settings";
 import { useToasts } from "@/lib/stores/toasts";
 import { api } from "./api";
@@ -13,7 +14,7 @@ export function useSettingsQuery() {
     queryKey: settingsKey,
     queryFn: api.getSettings,
     enabled: signedIn,
-    staleTime: 5 * 60_000,
+    staleTime: 5 * MINUTE_MS,
   });
 }
 
