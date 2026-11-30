@@ -10,7 +10,8 @@ export interface ClockParts {
   meridiem: Meridiem;
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
+/** Two digits, as clocks show minutes: 5 → "05". */
+export const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** "14:30" (24-hour, as stored) → 2:30 PM; null for anything that isn't "HH:mm". */
 export function toClockParts(value: string): ClockParts | null {
@@ -26,5 +27,5 @@ export function toClockParts(value: string): ClockParts | null {
 
 /** 2:30 PM → "14:30"; 12:00 AM is midnight ("00:00"), 12:00 PM is noon. */
 export function fromClockParts({ hour, minute, meridiem }: ClockParts): string {
-  return `${pad((hour % 12) + (meridiem === "PM" ? 12 : 0))}:${pad(minute)}`;
+  return `${twoDigits((hour % 12) + (meridiem === "PM" ? 12 : 0))}:${twoDigits(minute)}`;
 }
