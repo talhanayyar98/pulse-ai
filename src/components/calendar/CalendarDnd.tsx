@@ -21,6 +21,7 @@ import { motion } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BodyPortal } from "@/components/ui/BodyPortal";
 import { handleArrowFocus } from "@/lib/arrow-focus";
+import { clamp } from "@/lib/clamp";
 import type { Task } from "@/lib/domain/task";
 import { springs } from "@/lib/motion";
 import { TaskChip } from "./TaskChip";
@@ -86,13 +87,13 @@ export function CalendarDnd({
         event.preventDefault();
         const order = latest.current.targets;
         const from = order.indexOf(String(context.over?.id ?? home.current));
-        const to = order[Math.min(Math.max(from + step, 0), order.length - 1)];
+        const to = order[clamp(from + step, 0, order.length - 1)];
         const rect = to === undefined ? undefined : context.droppableRects.get(to);
         const active = context.collisionRect;
         if (!rect || !active) return currentCoordinates;
         return {
           x: rect.left + (rect.width - active.width) / 2,
-          y: rect.top + Math.min(16, Math.max(0, (rect.height - active.height) / 2)),
+          y: rect.top + clamp((rect.height - active.height) / 2, 0, 16),
         };
       },
     [],
