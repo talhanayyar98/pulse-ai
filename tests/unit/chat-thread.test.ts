@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { sendsOnEnter } from "@/lib/client/chat/composer";
+import {
+  addPending,
+  applyServerEvent,
+  type ChatThread,
+  EMPTY_THREAD,
+  isEmpty,
+  isReplying,
+} from "@/lib/client/chat/thread";
+import { CHAT_MAX_LENGTH, type ChatMessage, chatText } from "@/lib/domain/chat";
+
+function message(id: string, overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return {
+    id,
+    role: "user",
+    text: `text of ${id}`,
+    status: "complete",
+    replyTo: null,
+    createdAt: "2026-12-01T09:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function reply(id: string, replyTo: string, text: string, status: ChatMessage["status"]) {
+  return message(id, { role: "assistant", replyTo, text, status });
+}
+
+/** One message sent and confirmed, its reply started. */
+function midReply(): ChatThread {
+  let thread = addPending(EMPTY_THREAD, message("u1"));
+  thread = applyServerEvent(thread, { type: "message", message: message("u1") });
+  return applyServerEvent(thread, { type: "reply.start", id: "a1", replyTo: "u1" });
+}
+
+describe("applyServerEvent", () => {
+  it("hello brings the saved history and keeps only sends it doesn't include", () => {
+    const thread = addPending(addPending(EMPTY_THREAD, message("u1")), message("u2"));
+    const next = applyServerEvent(thread, { type: "hello", messages: [message("u1")] });
+    expect(next.messages.map(({ id }) => id)).toEqual(["u1"]);
+    expect(next.pending.map(({ id }) => id)).toEqual(["u2"]);
+    expect(next.streaming).toBeNull();
+  });
+
+  it("a confirmed message moves from pending to the saved list, once", () => {
+    const thread = addPending(EMPTY_THREAD, message("u1"));
+    const confirmed = applyServerEvent(thread, { type: "message", message: message("u1") });
+    expect(confirmed.pending).toEqual([]);
+    expect(confirmed.messages.map(({ id }) => id)).toEqual(["u1"]);
+    const again = applyServerEvent(confirmed, { type: "message", message: message("u1") });
+    expect(again.messages).toHaveLength(1);
+  });
+
+  it("a message sent from another tab is added without touching this tab's pending ones", () => {
+    const thread = addPending(EMPTY_THREAD, message("mine"));
+    const next = applyServerEvent(thread, { type: "message", message: message("other-tab") });
+    expect(next.messages.map(({ id }) => id)).toEqual(["other-tab"]);
+    expect(next.pending.map(({ id }) => id)).toEqual(["mine"]);
+  });
+
+  it("streams a reply chunk by chunk, then saves it", () => {
+    let thread = midReply();
+    expect(thread.streaming).toEqual({ id: "a1", replyTo: "u1", text: "" });
+    thread = applyServerEvent(thread, { type: "reply.delta", id: "a1", text: "Hello " });
+    thread = applyServerEvent(thread, { type: "reply.delta", id: "a1", text: "there" });
+    expect(thread.streaming?.text).toBe("Hello there");
+
+    const done = applyServerEvent(thread, {
+      type: "reply.end",
+      message: reply("a1", "u1", "Hello there", "complete"),
+    });
+    expect(done.streaming).toBeNull();
+    expect(done.messages.map(({ id }) => id)).toEqual(["u1", "a1"]);
+  });
+
+  it("keeps a stopped reply with the text that arrived", () => {
+    let thread = applyServerEvent(midReply(), { type: "reply.delta", id: "a1", text: "Half" });
+    thread = applyServerEvent(thread, {
+      type: "reply.end",
+      message: reply("a1", "u1", "Half", "stopped"),
+    });
+    expect(thread.messages.at(-1)).toMatchObject({ text: "Half", status: "stopped" });
+    expect(thread.streaming).toBeNull();
+  });
+
+  it("ignores chunks for a reply that isn't the one streaming", () => {
+    const thread = midReply();
+    expect(applyServerEvent(thread, { type: "reply.delta", id: "old", text: "x" })).toBe(thread);
+    expect(applyServerEvent(EMPTY_THREAD, { type: "reply.delta", id: "a1", text: "x" })).toBe(
+      EMPTY_THREAD,
+    );
+  });
+
+  it("a message from another tab arriving mid-reply leaves the stream alone", () => {
+    const thread = applyServerEvent(midReply(), { type: "reply.delta", id: "a1", text: "Hi" });
+    const next = applyServerEvent(thread, { type: "message", message: message("u2") });
+    expect(next.streaming).toEqual(thread.streaming);
+  });
+
+  it("cleared empties everything, the stream included", () => {
+    expect(applyServerEvent(midReply(), { type: "cleared" })).toEqual(EMPTY_THREAD);
+  });
+});
+
+describe("isReplying / isEmpty", () => {
+  it("is replying from the moment a message is sent until its reply ends", () => {
+    expect(isReplying(EMPTY_THREAD)).toBe(false);
+    expect(isReplying(addPending(EMPTY_THREAD, message("u1")))).toBe(true);
+    const thread = midReply();
+    expect(isReplying(thread)).toBe(true);
+    const done = applyServerEvent(thread, {
+      type: "reply.end",
+      message: reply("a1", "u1", "Hi", "complete"),
+    });
+    expect(isReplying(done)).toBe(false);
+  });
+
+  it("is empty only with no messages, sends or stream", () => {
+    expect(isEmpty(EMPTY_THREAD)).toBe(true);
+    expect(isEmpty(addPending(EMPTY_THREAD, message("u1")))).toBe(false);
+    expect(isEmpty(midReply())).toBe(false);
+  });
+});
+
+describe("chatText", () => {
+  it("trims, and refuses blank or over-long messages", () => {
+    expect(chatText("  hi there \n")).toBe("hi there");
+    expect(chatText(" \n\t ")).toBeNull();
+    expect(chatText("a".repeat(CHAT_MAX_LENGTH))).toHaveLength(CHAT_MAX_LENGTH);
+    expect(chatText("a".repeat(CHAT_MAX_LENGTH + 1))).toBeNull();
+  });
+});
+
+describe("sendsOnEnter", () => {
+  const key = { key: "Enter", shiftKey: false, isComposing: false, keyCode: 13 };
+
+  it("sends on Enter, not on Shift+Enter or other keys", () => {
+    expect(sendsOnEnter(key)).toBe(true);
+    expect(sendsOnEnter({ ...key, shiftKey: true })).toBe(false);
+    expect(sendsOnEnter({ ...key, key: "a", keyCode: 65 })).toBe(false);
+  });
+
+  it("leaves Enter to an input method that is composing text", () => {
+    expect(sendsOnEnter({ ...key, isComposing: true })).toBe(false);
+    // Safari: the confirming Enter arrives as keyCode 229 with isComposing false.
+    expect(sendsOnEnter({ ...key, keyCode: 229 })).toBe(false);
+  });
+});

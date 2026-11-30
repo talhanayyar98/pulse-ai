@@ -9,13 +9,14 @@ import { usePush } from "@/lib/client/push";
 import { useReminderPolicy } from "@/lib/client/reminders";
 import { scheduledReminders } from "@/lib/domain/reminders";
 import { springs } from "@/lib/motion";
+import { useChat } from "@/lib/stores/chat";
 import { useUi } from "@/lib/stores/ui";
 
 /**
  * Offers notifications at the moment they make sense: right after an edit on this device gives
- * a task a reminder still to come (never on first load). Hidden while a dialog or the drawer is
- * open (the drawer has its own line) and once answered. "Not now" is remembered on this device;
- * Settings can still turn notifications on.
+ * a task a reminder still to come (never on first load). Hidden while a dialog, the drawer or the
+ * chat is open (the drawer has its own line) and once answered; on desktop it sits above the chat
+ * bubble. "Not now" is remembered on this device; Settings can still turn notifications on.
  */
 export function PushPrompt() {
   const state = usePush((store) => store.state);
@@ -25,6 +26,7 @@ export function PushPrompt() {
   const overlayOpen = useUi(
     (ui) => ui.drawerTaskId !== null || ui.palette !== null || ui.settingsOpen,
   );
+  const chatOpen = useChat((chat) => chat.open);
   const policy = useReminderPolicy();
 
   useEffect(
@@ -41,7 +43,7 @@ export function PushPrompt() {
     [policy],
   );
 
-  const visible = offered && !dismissed && state === "prompt" && !overlayOpen;
+  const visible = offered && !dismissed && state === "prompt" && !overlayOpen && !chatOpen;
 
   return (
     <AnimatePresence>
@@ -52,7 +54,7 @@ export function PushPrompt() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.97, transition: { duration: 0.18 } }}
           transition={springs.snappy}
-          className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] z-40 flex gap-3 rounded-2xl border border-line bg-surface p-4 shadow-lift md:inset-x-auto md:top-auto md:right-6 md:bottom-6 md:w-88"
+          className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] z-40 flex gap-3 rounded-2xl border border-line bg-surface p-4 shadow-lift md:inset-x-auto md:top-auto md:right-6 md:bottom-24 md:w-88"
         >
           <span
             aria-hidden

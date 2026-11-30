@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { APP_VIEWS } from "@/lib/routes";
+import { useChat } from "@/lib/stores/chat";
 import { useUi } from "@/lib/stores/ui";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -24,8 +25,9 @@ function isInOverlay(target: EventTarget | null): boolean {
 }
 
 /**
- * ⌘K / Ctrl+K toggles the command palette anywhere. When not typing: N opens quick add, and
- * 1 / 2 / 3 switch to Board / Week / Month (unless a dialog is open over the view).
+ * ⌘K / Ctrl+K toggles the command palette anywhere. When not typing: N opens quick add, C opens
+ * and closes the chat (unless a dialog is open), and 1 / 2 / 3 switch to Board / Week / Month
+ * (unless a dialog or the chat has focus).
  */
 export function GlobalShortcuts() {
   const router = useRouter();
@@ -47,6 +49,17 @@ export function GlobalShortcuts() {
       if (event.key.toLowerCase() === "n" && !ui.palette) {
         event.preventDefault();
         ui.openPalette("create");
+        return;
+      }
+
+      if (
+        event.key.toLowerCase() === "c" &&
+        !ui.palette &&
+        ui.drawerTaskId === null &&
+        !ui.settingsOpen
+      ) {
+        event.preventDefault();
+        useChat.getState().toggleChat();
         return;
       }
 
