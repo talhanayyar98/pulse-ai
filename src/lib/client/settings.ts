@@ -5,14 +5,14 @@ import { DEFAULT_SETTINGS, type Settings, type WeekStartsOn } from "@/lib/domain
 import { useToasts } from "@/lib/stores/toasts";
 import { api } from "./api";
 import { settingsKey } from "./query-keys";
-import { useSession } from "./session";
+import { useSignedIn } from "./session";
 
 export function useSettingsQuery() {
-  const session = useSession();
+  const signedIn = useSignedIn();
   return useQuery({
     queryKey: settingsKey,
     queryFn: api.getSettings,
-    enabled: Boolean(session.data),
+    enabled: signedIn,
     staleTime: 5 * 60_000,
   });
 }

@@ -17,7 +17,7 @@ import { useToasts } from "@/lib/stores/toasts";
 import { api } from "./api";
 import { usePendingTasks, withPending } from "./pending";
 import { tasksKey } from "./query-keys";
-import { useSession } from "./session";
+import { useSignedIn } from "./session";
 import { cachedSettings } from "./settings";
 
 /**
@@ -26,11 +26,11 @@ import { cachedSettings } from "./settings";
  * keeps showing that data, and the sync indicator says why it may be out of date.
  */
 export function useTasks() {
-  const session = useSession();
+  const signedIn = useSignedIn();
   const query = useQuery({
     queryKey: tasksKey,
     queryFn: api.listTasks,
-    enabled: Boolean(session.data),
+    enabled: signedIn,
   });
   const pending = usePendingTasks((state) => state.byId);
   const data = useMemo(

@@ -7,7 +7,7 @@ import { useNow } from "@/lib/hooks/use-now";
 import { useNotificationState } from "@/lib/stores/notifications";
 import { api } from "./api";
 import { notificationsKey } from "./query-keys";
-import { useSession } from "./session";
+import { useSignedIn } from "./session";
 import { useTasks } from "./tasks";
 
 /**
@@ -15,11 +15,11 @@ import { useTasks } from "./tasks";
  * a push arrives, so reminders show up in the app even on a device without notifications.
  */
 export function useSentNotifications() {
-  const session = useSession();
+  const signedIn = useSignedIn();
   return useQuery({
     queryKey: notificationsKey,
     queryFn: api.listNotifications,
-    enabled: Boolean(session.data),
+    enabled: signedIn,
     refetchInterval: 60_000,
   });
 }
