@@ -1,4 +1,4 @@
-import { type ChatMessage, type ChatServerEvent, chatText } from "@/lib/domain/chat";
+import { type ChatMessage, type ChatServerEvent, chatText, userMessage } from "@/lib/domain/chat";
 import type { ChatTransport } from "./transport";
 
 /**
@@ -92,14 +92,7 @@ export function openStandIn(
           const text = chatText(event.text);
           // One reply at a time, like the server.
           if (reply || text === null) return;
-          const message: ChatMessage = {
-            id: event.id,
-            role: "user",
-            text,
-            status: "complete",
-            replyTo: null,
-            createdAt: new Date().toISOString(),
-          };
+          const message = userMessage(event.id, text);
           onEvent({ type: "message", message });
           startReply(message);
           return;
