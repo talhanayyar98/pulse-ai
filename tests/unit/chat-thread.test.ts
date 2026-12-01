@@ -7,6 +7,7 @@ import {
   EMPTY_THREAD,
   isEmpty,
   isReplying,
+  replyNote,
 } from "@/lib/client/chat/thread";
 import { CHAT_MAX_LENGTH, type ChatMessage, chatText } from "@/lib/domain/chat";
 
@@ -36,10 +37,32 @@ function midReply(): ChatThread {
 describe("applyServerEvent", () => {
   it("hello brings the saved history and keeps only sends it doesn't include", () => {
     const thread = addPending(addPending(EMPTY_THREAD, message("u1")), message("u2"));
-    const next = applyServerEvent(thread, { type: "hello", messages: [message("u1")] });
+    const next = applyServerEvent(thread, {
+      type: "hello",
+      messages: [message("u1")],
+      streaming: null,
+    });
     expect(next.messages.map(({ id }) => id)).toEqual(["u1"]);
     expect(next.pending.map(({ id }) => id)).toEqual(["u2"]);
     expect(next.streaming).toBeNull();
+  });
+
+  it("hello picks up the reply under way, or drops one this tab was following", () => {
+    const streaming = { id: "a1", replyTo: "u1", text: "Half" };
+    const joined = applyServerEvent(EMPTY_THREAD, {
+      type: "hello",
+      messages: [message("u1")],
+      streaming,
+    });
+    expect(joined.streaming).toEqual(streaming);
+    // It ended while the line was down: it's in the history now.
+    const back = applyServerEvent(midReply(), {
+      type: "hello",
+      messages: [message("u1"), reply("a1", "u1", "Done", "complete")],
+      streaming: null,
+    });
+    expect(back.streaming).toBeNull();
+    expect(back.messages.at(-1)).toMatchObject({ text: "Done" });
   });
 
   it("a confirmed message moves from pending to the saved list, once", () => {
@@ -99,6 +122,57 @@ describe("applyServerEvent", () => {
 
   it("cleared empties everything, the stream included", () => {
     expect(applyServerEvent(midReply(), { type: "cleared" })).toEqual(EMPTY_THREAD);
+  });
+});
+
+describe("refused sends", () => {
+  const refused = applyServerEvent(addPending(EMPTY_THREAD, message("u1")), {
+    type: "error",
+    code: "rate_limited",
+    id: "u1",
+  });
+
+  it("an error for a pending send turns it into the unsent message, with why", () => {
+    expect(refused.pending).toEqual([]);
+    expect(refused.unsent).toEqual({ message: message("u1"), reason: "rate_limited" });
+    expect(isReplying(refused)).toBe(false);
+    expect(isEmpty(refused)).toBe(false);
+  });
+
+  it("an error about nothing this tab sent changes nothing", () => {
+    const thread = addPending(EMPTY_THREAD, message("u1"));
+    expect(applyServerEvent(thread, { type: "error", code: "invalid", id: null })).toBe(thread);
+    expect(applyServerEvent(thread, { type: "error", code: "busy", id: "other" })).toBe(thread);
+  });
+
+  it("sending again, or sending another message, replaces it", () => {
+    expect(addPending(refused, message("u1"))).toMatchObject({
+      pending: [message("u1")],
+      unsent: null,
+    });
+    expect(addPending(refused, message("u2")).unsent).toBeNull();
+  });
+
+  it("disappears if the first attempt turns out to have been saved", () => {
+    const saved = applyServerEvent(refused, { type: "message", message: message("u1") });
+    expect(saved.unsent).toBeNull();
+    expect(saved.messages.map(({ id }) => id)).toEqual(["u1"]);
+  });
+
+  it("survives a reconnect, and goes with New chat", () => {
+    const hello = applyServerEvent(refused, { type: "hello", messages: [], streaming: null });
+    expect(hello.unsent).toEqual(refused.unsent);
+    expect(applyServerEvent(refused, { type: "cleared" })).toEqual(EMPTY_THREAD);
+  });
+});
+
+describe("replyNote", () => {
+  it("notes replies that didn't finish, and whether anything arrived", () => {
+    expect(replyNote(reply("a1", "u1", "All of it", "complete"))).toBeNull();
+    expect(replyNote(reply("a1", "u1", "Half", "stopped"))).toBe("Stopped");
+    expect(replyNote(reply("a1", "u1", "", "stopped"))).toBe("Stopped before replying");
+    expect(replyNote(reply("a1", "u1", "Half", "failed"))).toBe("Cut short by an error");
+    expect(replyNote(reply("a1", "u1", "", "failed"))).toBe("Something went wrong. Try again.");
   });
 });
 

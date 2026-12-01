@@ -1,5 +1,6 @@
 "use client";
 
+import { composerOf } from "@/lib/client/chat/composer";
 import { useOnline } from "@/lib/hooks/use-online";
 import { useChat } from "@/lib/stores/chat";
 import { AssistantAvatar } from "./AssistantAvatar";
@@ -9,7 +10,7 @@ const SUGGESTIONS = ["What's due this week?", "What's overdue?", "Plan my day"] 
 /** A new chat: a greeting and a few questions to start from (each one sends itself). */
 export function ChatEmpty() {
   const send = useChat((state) => state.send);
-  const connected = useChat((state) => state.connected);
+  const connected = useChat((state) => state.link === "connected");
   const online = useOnline();
 
   return (
@@ -29,9 +30,7 @@ export function ChatEmpty() {
               disabled={!online || !connected}
               onClick={(event) => {
                 // The greeting gives way to the conversation: keep focus in the panel.
-                const composer = event.currentTarget
-                  .closest('[role="dialog"]')
-                  ?.querySelector<HTMLTextAreaElement>("textarea");
+                const composer = composerOf(event.currentTarget);
                 if (send(question)) composer?.focus();
               }}
               className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left text-sm text-fg shadow-card transition-[translate,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-brand/40 hover:shadow-card-hover disabled:opacity-50"

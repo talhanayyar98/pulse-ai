@@ -8,6 +8,18 @@ import { useChat } from "@/lib/stores/chat";
 import { ChatEmpty } from "./ChatEmpty";
 import { type ChatEntry, ChatMessageItem } from "./ChatMessageItem";
 
+/** A message keeps its key from pending to saved, or to unsent and back. */
+function entryKey(entry: ChatEntry): string {
+  switch (entry.kind) {
+    case "message":
+      return entry.message.id;
+    case "unsent":
+      return entry.unsent.message.id;
+    case "streaming":
+      return entry.id;
+  }
+}
+
 /** This close to the end (px) still counts as reading the latest. */
 const BOTTOM_SLACK = 48;
 
@@ -15,6 +27,7 @@ const BOTTOM_SLACK = 48;
 export function MessageList() {
   const messages = useChat((state) => state.messages);
   const pending = useChat((state) => state.pending);
+  const unsent = useChat((state) => state.unsent);
   const streaming = useChat((state) => state.streaming);
 
   const entries: ChatEntry[] = [...messages, ...pending].map((message) => ({
@@ -22,6 +35,7 @@ export function MessageList() {
     message,
   }));
   if (streaming) entries.push({ kind: "streaming", id: streaming.id, text: streaming.text });
+  if (unsent) entries.push({ kind: "unsent", unsent });
   // Remounted after New chat, so scroll-following starts afresh.
   return entries.length === 0 ? <ChatEmpty /> : <Conversation entries={entries} />;
 }
@@ -75,10 +89,7 @@ function Conversation({ entries }: Readonly<{ entries: ChatEntry[] }>) {
           {/* Messages already there when the panel opens don't animate in again. */}
           <AnimatePresence initial={false}>
             {entries.map((entry) => (
-              <ChatMessageItem
-                key={entry.kind === "message" ? entry.message.id : entry.id}
-                entry={entry}
-              />
+              <ChatMessageItem key={entryKey(entry)} entry={entry} />
             ))}
           </AnimatePresence>
         </ol>
