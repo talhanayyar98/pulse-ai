@@ -1,13 +1,19 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
+import {
+  API,
+  AiError,
+  apiError,
+  apiErrorSchema,
+  parseJson,
+  postJson,
+  type RequestOptions,
+} from "./api";
 import { sseData } from "./sse";
 
 /*
- * Google's Gemini API, over plain fetch: one streaming call (models.streamGenerateContent with
+ * Gemini's replies, over plain fetch: one streaming call (models.streamGenerateContent with
  * alt=sse) is all the chat needs. https://ai.google.dev/api/generate-content
  */
-
-const API = "https://generativelanguage.googleapis.com/v1beta";
 
 export interface GeminiConfig {
   apiKey: string;
@@ -28,29 +34,7 @@ export interface GeminiPrompt {
   turns: readonly GeminiTurn[];
 }
 
-/**
- * Why Gemini gave no reply, or not all of one:
- * - unavailable: busy, out of quota, unreachable or silent for too long; worth trying later;
- * - blocked: its safety filters turned down the prompt or ended the reply;
- * - refused: it turned the request down (a wrong key or model id, say), which needs fixing here;
- * - bad_response: an answer that can't be used (unreadable, empty, or ended for another reason).
- */
-export type AiErrorKind = "unavailable" | "blocked" | "refused" | "bad_response";
-
-export class AiError extends Error {
-  readonly kind: AiErrorKind;
-
-  constructor(kind: AiErrorKind, message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "AiError";
-    this.kind = kind;
-  }
-}
-
-export interface GeminiOptions {
-  fetch?: typeof fetch;
-  /** The waits before trying a request again that failed for a passing reason; one per retry. */
-  retryDelaysMs?: readonly number[];
+export interface GeminiOptions extends RequestOptions {
   /** Gives up when nothing arrives for this long, before the reply starts or within it. */
   idleMs?: number;
 }
@@ -63,8 +47,6 @@ export interface GeminiClient {
    */
   stream(prompt: GeminiPrompt, signal: AbortSignal): AsyncGenerator<string>;
 }
-
-const RETRY_DELAYS_MS = [1_000, 2_000];
 
 /** Thinking models can be quiet for a while before their first words. */
 const IDLE_MS = 60_000;
@@ -81,16 +63,6 @@ const BLOCKED = new Set([
   "PROHIBITED_CONTENT",
   "SPII",
 ]);
-
-/** The longest part of Google's error message kept for the logs. */
-const DETAIL_LIMIT = 300;
-
-const apiErrorSchema = z.object({
-  code: z.number().optional(),
-  message: z.string().optional(),
-  status: z.string().optional(),
-});
-type ApiError = z.infer<typeof apiErrorSchema>;
 
 /** One streamed piece of a reply, keeping only what's read here. */
 const chunkSchema = z.object({
@@ -111,32 +83,6 @@ const chunkSchema = z.object({
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
   error: apiErrorSchema.optional(),
 });
-
-/** Busy, overloaded or timed out: another try may work. A quota (429) won't come back that soon. */
-function retryable(status: number): boolean {
-  return status === 408 || status >= 500;
-}
-
-function apiError(status: number, error: ApiError | undefined): AiError {
-  const name = [status, error?.status].filter(Boolean).join(" ");
-  const detail = error?.message ? `: ${error.message.slice(0, DETAIL_LIMIT)}` : "";
-  const kind = status === 429 || retryable(status) ? "unavailable" : "refused";
-  return new AiError(kind, `Gemini answered ${name}${detail}`);
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-async function responseError(response: Response): Promise<AiError> {
-  const body = await response.text().catch(() => "");
-  const parsed = z.object({ error: apiErrorSchema }).safeParse(parseJson(body));
-  return apiError(response.status, parsed.success ? parsed.data.error : undefined);
-}
 
 /** A piece's text (thoughts left out) and how the reply ended, if it did. */
 function readChunk(data: string): { text: string; finish: string | null } {
@@ -203,54 +149,19 @@ async function* textOf(
 
 export function createGeminiClient(
   { apiKey, model }: GeminiConfig,
-  {
-    fetch: fetchImpl = fetch,
-    retryDelaysMs = RETRY_DELAYS_MS,
-    idleMs = IDLE_MS,
-  }: GeminiOptions = {},
+  { idleMs = IDLE_MS, ...request }: GeminiOptions = {},
 ): GeminiClient {
   const url = `${API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
 
-  type Attempt = { body: ReadableStream<Uint8Array> } | { error: AiError; retry: boolean };
-
-  async function attempt({ system, turns }: GeminiPrompt, signal: AbortSignal): Promise<Attempt> {
-    let response: Response;
-    try {
-      response = await fetchImpl(url, {
-        method: "POST",
-        // In a header rather than the URL, so it never lands in a log.
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: turns.map(({ role, text }) => ({ role, parts: [{ text }] })),
-        }),
-        signal,
-      });
-    } catch (error) {
-      signal.throwIfAborted();
-      return {
-        error: new AiError("unavailable", "Couldn't reach Gemini", { cause: error }),
-        retry: true,
-      };
-    }
-    if (!response.ok) {
-      return { error: await responseError(response), retry: retryable(response.status) };
-    }
-    if (!response.body) {
-      return { error: new AiError("bad_response", "Gemini's answer was empty"), retry: false };
-    }
-    return { body: response.body };
-  }
-
   /** Starts the reply, trying again after a passing failure. */
-  async function open(prompt: GeminiPrompt, signal: AbortSignal) {
-    for (let tries = 0; ; tries += 1) {
-      const result = await attempt(prompt, signal);
-      if ("body" in result) return result.body;
-      const delay = retryDelaysMs[tries];
-      if (!result.retry || delay === undefined) throw result.error;
-      await sleep(delay, undefined, { signal });
-    }
+  async function open({ system, turns }: GeminiPrompt, signal: AbortSignal) {
+    const body = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: turns.map(({ role, text }) => ({ role, parts: [{ text }] })),
+    };
+    const response = await postJson(url, apiKey, body, signal, request);
+    if (!response.body) throw new AiError("bad_response", "Gemini's answer was empty");
+    return response.body;
   }
 
   return {

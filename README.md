@@ -33,18 +33,19 @@ npm start              # http://localhost:3000
 
 Every variable is listed and explained in [`.env.example`](.env.example).
 
-| Variable                                 | Purpose                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `MONGODB_URI`                            | MongoDB connection string                                                        |
-| `AUTH_SECRET`                            | Encrypts session cookies (`openssl rand -base64 32`)                             |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`  | Google sign-in; the button only shows when both are set                          |
-| `AUTH_TRUST_HOST`                        | `true` when you run `npm start` yourself (locally or behind a proxy)             |
-| `AUTH_DEV_LOGIN`                         | `true` enables the one-click dev user for local work and e2e tests               |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys (`npx web-push generate-vapid-keys`); without them no push is sent |
-| `VAPID_SUBJECT`                          | Contact for push services: a real `mailto:` address or an `https` URL            |
-| `CRON_SECRET`                            | Enables `GET /api/cron/tick` for hosts without a worker process                  |
-| `GEMINI_API_KEY`                         | Google Gemini writes the chat's replies; without it a stand-in answers           |
-| `GEMINI_MODEL`                           | Which Gemini model answers (default `gemini-3.5-flash-lite`)                     |
+| Variable                                 | Purpose                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `MONGODB_URI`                            | MongoDB connection string                                                            |
+| `AUTH_SECRET`                            | Encrypts session cookies (`openssl rand -base64 32`)                                 |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`  | Google sign-in; the button only shows when both are set                              |
+| `AUTH_TRUST_HOST`                        | `true` when you run `npm start` yourself (locally or behind a proxy)                 |
+| `AUTH_DEV_LOGIN`                         | `true` enables the one-click dev user for local work and e2e tests                   |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys (`npx web-push generate-vapid-keys`); without them no push is sent     |
+| `VAPID_SUBJECT`                          | Contact for push services: a real `mailto:` address or an `https` URL                |
+| `CRON_SECRET`                            | Enables `GET /api/cron/tick` for hosts without a worker process                      |
+| `GEMINI_API_KEY`                         | Google Gemini writes the chat's replies; without it a stand-in answers               |
+| `GEMINI_MODEL`                           | Which Gemini model answers (default `gemini-3.5-flash-lite`)                         |
+| `GEMINI_EMBEDDING_MODEL`                 | Which Gemini model embeds tasks for the chat's search (default `gemini-embedding-2`) |
 
 ### Google sign-in
 
@@ -192,17 +193,26 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 
 The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. It talks to the server over a WebSocket, and the conversation is saved to your account, so it's there after a reload and in every tab and device you have it open in. Replies are written by Google Gemini and stream in as they're written.
 
-**What it knows:** what Pulse is and how to use it, and the date and time where you are (from the time zone in your settings) and the day your weeks start. **It can't see your tasks yet** (that's Phase 3): asked about them, it says so and helps with what you tell it. Its replies use simple Markdown: lists, bold, links and code (no images).
+**What it knows:** what Pulse is and how to use it, the date and time where you are (from the time zone in your settings), the day your weeks start, and **your tasks**. So you can ask "What's due this week?", "What's overdue?", "Plan my day" or "When did I renew the car insurance?". It answers from your tasks only: if it can't find something, it says so rather than guess. It can't change tasks; it tells you how to in Pulse. Its replies use simple Markdown: lists, bold, links and code (no images).
+
+**How it finds your tasks** (retrieval-augmented generation, `src/lib/server/rag/`). With every message the server builds a digest of your tasks for the model, within about 16,000 characters:
+
+1. **Counts** of every column, overdue tasks and tasks due today. These are always complete.
+2. **Open tasks grouped by when they're due:** Overdue, Today, Later this week, Next week, Later, and No due date. The grouping is worked out on the server in your time zone and from your first day of the week, so the model never does date sums. Each task shows its column, priority, due date and time, repeat, labels, subtasks (naming up to five still to do) and the first 200 characters of its description.
+3. **What you completed in the last 14 days.**
+4. **A search of everything else**, only when not every task fits: older completed tasks, and open ones the budget cut. Each task's words (title, labels, description and subtask titles, but not its column or dates) are turned into a vector by Gemini's embedding model and kept in the `task_embeddings` collection. A task is embedded again only when those words change. The person's last two messages are embedded the same way, and the 8 closest tasks by cosine similarity are added to the digest. The comparison runs in Node over that person's vectors, so it works on any MongoDB, local included (Atlas Vector Search would take over for far larger collections).
+
+A long history is embedded at most 200 tasks per message, open tasks first, so it catches up over a few messages rather than holding up one reply. If the search fails (Gemini busy or over its quota), the reply still goes out without it, and the model is told it couldn't check the rest. Embeddings of deleted tasks are removed with the next search.
 
 ### Connecting Gemini
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) (the free tier is enough to try it).
-2. Put it in `GEMINI_API_KEY` in `.env.local` and restart `npm run dev`. The server logs `chat: replies come from Gemini (gemini-3.5-flash-lite)`.
-3. Optionally, set `GEMINI_MODEL` to another model id from [Gemini's model list](https://ai.google.dev/gemini-api/docs/models).
+2. Put it in `GEMINI_API_KEY` in `.env.local` and restart `npm run dev`. The server logs `chat: replies come from Gemini (gemini-3.5-flash-lite), task search from gemini-embedding-2`.
+3. Optionally, set `GEMINI_MODEL` to another model id from [Gemini's model list](https://ai.google.dev/gemini-api/docs/models). `GEMINI_EMBEDDING_MODEL` picks the embedding model, but the search writes its texts the way `gemini-embedding-2` asks (`title: … | text: …` for tasks, `task: search result | query: …` for questions), so keep the default unless you know another model reads that form. Changing the embedding model embeds every task again, a few hundred per message.
 
 Without a key the chat still works: a stand-in on the server (`src/lib/server/chat/responder.ts`) streams back a short preview note quoting your message, and the server logs that it's using it. The e2e tests always use the stand-in, whatever `.env.local` says.
 
-Good to know about the free tier: its limits are low and shared by everyone using the server (they're per Google Cloud project, and the daily ones reset at midnight Pacific time), and Google may use what's sent to improve its products. Don't send anything private; a key from a project with billing turned on avoids both.
+Good to know about the free tier: its limits are low and shared by everyone using the server (they're per Google Cloud project, and the daily ones reset at midnight Pacific time), and Google may use what's sent to improve its products. What's sent is each message, the recent conversation and your tasks' titles, descriptions, labels and dates. Don't keep anything private in tasks you ask about; a key from a project with billing turned on avoids both. A message costs one call to the chat model and, when the search runs, one call to the embedding model (more on the first message with a long history).
 
 - **Desktop:** a floating card above the bubble. It doesn't block the page, so you can keep working on the board while it's open. It stays below the view header on short windows.
 - **Phones:** a full-screen sheet; the page behind it is inert until you close it.
@@ -220,7 +230,8 @@ How it works:
 - **Who's asking:** the socket request carries the session cookie, which the server decrypts with `AUTH_SECRET` (`src/lib/server/chat/socket-auth.ts`). No session gets a 401; a page on another site gets a 403. A socket whose session expires is closed.
 - **Events:** both ends check every event against the zod schemas in `src/lib/domain/chat.ts`. The browser sends `send` (with an id it chose, so a resend is never saved twice), `stop` and `clear`; the server sends `hello` (the last 50 messages and any reply under way), `message`, `reply.start` / `reply.delta` / `reply.end`, `cleared`, and `error` (`rate_limited`, `busy`, `invalid` or `server`).
 - **Server** (`src/lib/server/chat/`): `socket-server.ts` checks each socket, caps events at about 24 KB and pings every 30 s to drop dead ones; `chat-service.ts` saves messages, runs one turn per person at a time (a reply, or New chat) and sends every change to all of that person's sockets. A responder writes each reply (`responder.ts` defines the seam and the stand-in); a responder throws `ReplyError` to save a reply as `unavailable` or `blocked` rather than `failed`. Messages live in the `chat_messages` collection. A reply cut off by a server restart is saved as failed.
-- **Gemini** (`src/lib/server/ai/`): `gemini.ts` calls `models.streamGenerateContent` with plain `fetch` (no SDK), the key in the `x-goog-api-key` header, and reads the reply's server-sent events with `sse.ts`, leaving out the model's thoughts. It retries a 5xx or a dropped connection twice (after 1 s, then 2 s) but not a 429, and gives up if nothing arrives for 60 s. Stop aborts the request. `src/lib/server/chat/gemini-responder.ts` builds each request: `prompt.ts` writes the system instruction and turns the newest messages, up to 32,000 characters, into Gemini's turns (it leaves out empty and blocked replies, and joins messages by the same side in a row).
+- **Gemini** (`src/lib/server/ai/`): `gemini.ts` calls `models.streamGenerateContent` with plain `fetch` (no SDK), the key in the `x-goog-api-key` header, and reads the reply's server-sent events with `sse.ts`, leaving out the model's thoughts. It retries a 5xx or a dropped connection twice (after 1 s, then 2 s) but not a 429, and gives up if nothing arrives for 60 s. Stop aborts the request. `embeddings.ts` calls `models.batchEmbedContents` (up to 100 texts per request, 768 numbers per vector, 30 s timeout), and `api.ts` holds what both share: the error kinds and the retries. `src/lib/server/chat/gemini-responder.ts` builds each request: `prompt.ts` writes the system instruction, ending with the task digest between `<tasks>` tags, and turns the newest messages, up to 32,000 characters, into Gemini's turns (it leaves out empty and blocked replies, and joins messages by the same side in a row).
+- **Tasks** (`src/lib/server/rag/`): `task-context.ts` runs for each reply: it loads your tasks, plans the digest, and searches only for what doesn't fit. `task-digest.ts` groups and words the tasks within the budget (pure, unit-tested). `task-index.ts` keeps `task_embeddings` in step and ranks tasks against the query.
 - **Browser** (`src/lib/client/chat/`): `connection.ts` keeps the socket up, `thread.ts` applies server events to the conversation, and `src/lib/stores/chat.ts` ties them to the UI. The socket opens the first time you open the chat, and closes when you sign out.
 
 ## Working offline
@@ -258,7 +269,7 @@ Pulse keeps your tasks on the device, so the installed app opens and works witho
 - **Settings:** `GET` / `PUT /api/settings` read and replace the user's preferences, stored on their user document. A setting the user never saved reads as its default. Saving changed reminder settings reschedules the user's open tasks.
 - **Reminders** (`src/lib/server/reminders.ts`, `dispatch.ts`): a task's reminder rules live on the task (`reminders`; `null` means "use the defaults"). After every write that can move them, `putTask` turns them into one `reminders` document per moment a rule fires, adding new future ones and removing ones no longer wanted. Ones already sent stay as history. The worker's `dispatchDueReminders` claims each due reminder with an atomic `findOneAndUpdate` (`pending → sending`, with a 2-minute lease), so it is sent once even with several workers. It checks the task still wants it, records it in `notifications` (what the bell lists, via `GET /api/notifications`), pushes it to every subscribed device (`push_subscriptions`, kept by `POST`/`DELETE /api/push/subscriptions`) and marks it sent. Devices whose subscription has gone (404/410) are forgotten. A temporary push failure is retried on the next run, five tries in all. If a worker dies between sending and recording, the reminder is sent again with the same push topic and notification tag, so the device shows it once.
 - **Overdue sweep:** every minute the worker logs one `overdue` activity event per due date an open task misses (for the Phase 2 nudges).
-- **Chat:** over its own WebSocket rather than `/api`, and saved only on the server (`chat_messages`); nothing of it is kept on the device for offline use. With a key set, each message and the recent conversation go to Google Gemini to write the reply. See [Assistant chat](#assistant-chat).
+- **Chat:** over its own WebSocket rather than `/api`, and saved only on the server (`chat_messages`); nothing of it is kept on the device for offline use. With a key set, each message, the recent conversation and a digest of your tasks go to Google Gemini to write the reply, and task text goes to its embedding model for the search (vectors kept in `task_embeddings`). See [Assistant chat](#assistant-chat).
 - **One write path on the server:** `putTask` in `src/lib/server/task-service.ts` enforces ownership and last-write-wins, schedules reminders, and logs activity events (`activity_events`: created, moved, completed, reopened, rescheduled, updated, deleted, and the worker's overdue) for the Phase 2 nudges.
 
 ## Design tokens

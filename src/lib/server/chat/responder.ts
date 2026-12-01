@@ -42,7 +42,7 @@ const QUOTE_LIMIT = 160;
 
 export function standInReply(text: string): string {
   const quote = text.length > QUOTE_LIMIT ? `${text.slice(0, QUOTE_LIMIT).trimEnd()}…` : text;
-  return `No AI model is connected yet, so this is a preview reply from the server. Soon I'll be able to answer questions about your tasks. You said: “${quote}”`;
+  return `No AI model is connected yet, so this is a preview reply from the server. Once one is, I'll answer questions about your tasks. You said: “${quote}”`;
 }
 
 /** Word-sized chunks, each keeping the whitespace after it, the way a model streams text. */
