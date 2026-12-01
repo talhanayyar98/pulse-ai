@@ -2,6 +2,12 @@
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 /**
+ * The model that embeds tasks for the chat's search unless GEMINI_EMBEDDING_MODEL names another.
+ * The search words its texts the way this one asks.
+ */
+const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2";
+
+/**
  * Server environment, read lazily so `next build` works without a database configured.
  * Auth.js reads AUTH_SECRET, AUTH_URL, AUTH_TRUST_HOST and AUTH_GOOGLE_* itself.
  */
@@ -35,9 +41,17 @@ export const env = {
   get cronSecret(): string | null {
     return process.env.CRON_SECRET || null;
   },
-  /** Google Gemini writes the chat's replies; null without a key, and a stand-in answers. */
-  get gemini(): { apiKey: string; model: string } | null {
+  /**
+   * Google Gemini writes the chat's replies and embeds tasks for its search; null without a key,
+   * and a stand-in answers.
+   */
+  get gemini(): { apiKey: string; model: string; embeddingModel: string } | null {
     const apiKey = process.env.GEMINI_API_KEY;
-    return apiKey ? { apiKey, model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL } : null;
+    if (!apiKey) return null;
+    return {
+      apiKey,
+      model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+      embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL,
+    };
   },
 };

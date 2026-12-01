@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AiError, createGeminiClient, type GeminiPrompt } from "@/lib/server/ai/gemini";
+import { AiError } from "@/lib/server/ai/api";
+import { createGeminiClient, type GeminiPrompt } from "@/lib/server/ai/gemini";
 
 const CONFIG = { apiKey: "test-key", model: "gemini-test" };
 const PROMPT: GeminiPrompt = {

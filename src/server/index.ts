@@ -2,11 +2,14 @@ import { createServer } from "node:http";
 import mongoose from "mongoose";
 import next from "next";
 import { env } from "@/lib/env";
+import { createEmbeddingClient } from "@/lib/server/ai/embeddings";
 import { createGeminiClient } from "@/lib/server/ai/gemini";
 import { createChatService } from "@/lib/server/chat/chat-service";
 import { geminiResponder } from "@/lib/server/chat/gemini-responder";
 import { type ChatResponder, standInResponder } from "@/lib/server/chat/responder";
 import { createChatSocketServer } from "@/lib/server/chat/socket-server";
+import { taskContext } from "@/lib/server/rag/task-context";
+import { createTaskIndex } from "@/lib/server/rag/task-index";
 import { getSettings } from "@/lib/server/settings";
 
 /*
@@ -27,15 +30,24 @@ const app = next({ dev, port });
 await app.prepare();
 const handle = app.getRequestHandler();
 
-/** Gemini writes the chat's replies when there's a key; a stand-in does otherwise. */
+/**
+ * Gemini writes the chat's replies when there's a key, told of the person's tasks and of those
+ * its embeddings find for the message; a stand-in writes them otherwise.
+ */
 function chatResponder(): ChatResponder {
   const gemini = env.gemini;
   if (!gemini) {
     log("chat: no GEMINI_API_KEY, so a stand-in writes preview replies");
     return standInResponder();
   }
-  log(`chat: replies come from Gemini (${gemini.model})`);
-  return geminiResponder({ client: createGeminiClient(gemini), settingsOf: getSettings });
+  const { apiKey, model, embeddingModel } = gemini;
+  log(`chat: replies come from Gemini (${model}), task search from ${embeddingModel}`);
+  const index = createTaskIndex(createEmbeddingClient({ apiKey, model: embeddingModel }));
+  return geminiResponder({
+    client: createGeminiClient({ apiKey, model }),
+    settingsOf: getSettings,
+    tasksFor: taskContext({ index }),
+  });
 }
 
 const chat = createChatSocketServer({

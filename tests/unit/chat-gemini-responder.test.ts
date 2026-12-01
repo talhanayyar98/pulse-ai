@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { userMessage } from "@/lib/domain/chat";
 import { DEFAULT_SETTINGS, type Settings } from "@/lib/domain/settings";
-import { AiError, type GeminiClient, type GeminiPrompt } from "@/lib/server/ai/gemini";
+import { AiError } from "@/lib/server/ai/api";
+import type { GeminiClient, GeminiPrompt } from "@/lib/server/ai/gemini";
 import { geminiResponder } from "@/lib/server/chat/gemini-responder";
 import { type ChatResponder, ReplyError } from "@/lib/server/chat/responder";
+import type { TaskContextRequest } from "@/lib/server/rag/task-context";
 
 const NOW = new Date("2026-12-01T22:30:00.000Z");
 
@@ -23,15 +25,20 @@ function fakeClient(pieces: string[], error?: unknown) {
 
 function responderWith(client: GeminiClient, settings: Partial<Settings> = {}) {
   const asked: string[] = [];
+  const taskRequests: TaskContextRequest[] = [];
   const responder = geminiResponder({
     client,
     settingsOf: async (userId) => {
       asked.push(userId);
       return { ...DEFAULT_SETTINGS, ...settings };
     },
+    tasksFor: async (request) => {
+      taskRequests.push(request);
+      return '- "Write the report": To Do, high priority';
+    },
     now: () => NOW,
   });
-  return { responder, asked };
+  return { responder, asked, taskRequests };
 }
 
 const conversation = [userMessage(crypto.randomUUID(), "Plan my day")];
@@ -44,15 +51,21 @@ async function reply(responder: ChatResponder) {
 }
 
 describe("geminiResponder", () => {
-  it("streams Gemini's reply to the conversation, told the time where the person is", async () => {
+  it("streams Gemini's reply, told the time where the person is and their tasks", async () => {
     const { client, prompts } = fakeClient(["Start ", "with the report."]);
-    const { responder, asked } = responderWith(client, {
+    const { responder, asked, taskRequests } = responderWith(client, {
       timeZone: "Asia/Karachi",
       weekStartsOn: 6,
     });
     expect(await reply(responder)).toEqual(["Start ", "with the report."]);
 
     expect(asked).toEqual(["ada"]);
+    expect(taskRequests).toEqual([
+      { userId: "ada", conversation, now: NOW, timeZone: "Asia/Karachi", weekStartsOn: 6 },
+    ]);
+    expect(prompts[0]?.system).toContain(
+      '<tasks>\n- "Write the report": To Do, high priority\n</tasks>',
+    );
     expect(prompts[0]?.turns).toEqual([{ role: "user", text: "Plan my day" }]);
     expect(prompts[0]?.system).toContain("Wednesday, December 2, 2026 at 3:30 AM");
     expect(prompts[0]?.system).toContain("(Asia/Karachi)");
@@ -61,7 +74,9 @@ describe("geminiResponder", () => {
 
   it("reckons in UTC until a device has reported the person's zone", async () => {
     const { client, prompts } = fakeClient(["Hi"]);
-    await reply(responderWith(client, { timeZone: null }).responder);
+    const { responder, taskRequests } = responderWith(client, { timeZone: null });
+    await reply(responder);
+    expect(taskRequests[0]?.timeZone).toBe("UTC");
     expect(prompts[0]?.system).toContain("Tuesday, December 1, 2026 at 10:30 PM");
     expect(prompts[0]?.system).toContain("(UTC)");
   });
