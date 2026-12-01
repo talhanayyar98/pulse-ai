@@ -38,7 +38,7 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 | `MONGODB_URI`                            | MongoDB connection string                                                        |
 | `AUTH_SECRET`                            | Encrypts session cookies (`openssl rand -base64 32`)                             |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`  | Google sign-in; the button only shows when both are set                          |
-| `AUTH_TRUST_HOST`                        | `true` when you run `next start` yourself (locally or behind a proxy)            |
+| `AUTH_TRUST_HOST`                        | `true` when you run `npm start` yourself (locally or behind a proxy)             |
 | `AUTH_DEV_LOGIN`                         | `true` enables the one-click dev user for local work and e2e tests               |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys (`npx web-push generate-vapid-keys`); without them no push is sent |
 | `VAPID_SUBJECT`                          | Contact for push services: a real `mailto:` address or an `https` URL            |
@@ -54,9 +54,9 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 
 | Script                     | What it does                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm run dev`              | Dev server (Turbopack)                                                                                  |
+| `npm run dev`              | Dev server (Turbopack) with the chat socket, through the custom server in `src/server/index.ts`         |
 | `npm run build`            | Production build, including the service worker                                                          |
-| `npm start`                | Serve the production build                                                                              |
+| `npm start`                | Serve the production build with the chat socket (`PORT`, default 3000)                                  |
 | `npm run worker`           | The reminder worker: sends due reminders, logs overdue tasks                                            |
 | `npm run typecheck`        | Generate route types, then `tsc --noEmit`                                                               |
 | `npm run lint`             | ESLint, zero warnings allowed                                                                           |
@@ -147,7 +147,7 @@ Pulse is two processes from this repository, plus MongoDB:
 
 | Process | Command          | Does                                                         |
 | ------- | ---------------- | ------------------------------------------------------------ |
-| web     | `npm start`      | The app and its API (after `npm run build`)                  |
+| web     | `npm start`      | The app, its API and the chat socket (after `npm run build`) |
 | worker  | `npm run worker` | Sends due reminders every 20 s; logs overdue tasks every min |
 
 The recommended setup is both processes on a host that keeps them running (Railway, Fly.io or a small VPS), with MongoDB on Atlas's free tier:
@@ -157,9 +157,9 @@ The recommended setup is both processes on a host that keeps them running (Railw
 3. Web: build with `npm ci && npm run build`, start with `npm start`. Worker: `npm ci`, start with `npm run worker`. The worker reads `.env.local` only if one exists; on a host, environment variables do the job.
 4. Serve the web process over HTTPS (push, service workers and installing all need it) and add `https://<your domain>/api/auth/callback/google` to the Google OAuth client.
 
-Running two copies of the worker (for example during a deploy) is safe: each reminder is claimed by exactly one of them.
+Running two copies of the worker (for example during a deploy) is safe: each reminder is claimed by exactly one of them. Run **one** web process, though: the chat keeps who's online and the reply under way in memory, so a second copy wouldn't see the first one's chats. The host must pass WebSocket upgrades through to it (Railway, Fly.io and nginx with `proxy_set_header Upgrade` all do).
 
-**Without a worker process** (for example Vercel Hobby, whose own cron runs at most once a day): set `CRON_SECRET` and have an external scheduler such as cron-job.org call `GET /api/cron/tick` every minute with the header `Authorization: Bearer <CRON_SECRET>`. Reminders then arrive up to a minute late, and depend on that service.
+**Without a worker process** (for example Vercel Hobby, whose own cron runs at most once a day): set `CRON_SECRET` and have an external scheduler such as cron-job.org call `GET /api/cron/tick` every minute with the header `Authorization: Bearer <CRON_SECRET>`. Reminders then arrive up to a minute late, and depend on that service. The chat doesn't work on Vercel at all: it needs the long-running web process.
 
 ## Planning the week and month
 
@@ -188,17 +188,24 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 
 ## Assistant chat (preview)
 
-The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. **No assistant is connected yet:** replies come from a stand-in in the browser tab (`src/lib/client/chat/stand-in.ts`) that streams back a short preview note, so the interface can be used end to end before the server side exists. Nothing is saved, and a reload empties the chat.
+The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. It talks to the server over a WebSocket, and the conversation is saved to your account, so it's there after a reload and in every tab and device you have it open in. **No AI model is connected yet:** replies come from a stand-in on the server (`src/lib/server/chat/responder.ts`) that streams back a short preview note quoting your message.
 
 - **Desktop:** a floating card above the bubble. It doesn't block the page, so you can keep working on the board while it's open. It stays below the view header on short windows.
 - **Phones:** a full-screen sheet; the page behind it is inert until you close it.
 - **Writing:** `Enter` sends and `Shift+Enter` starts a new line; the box grows to about six lines and counts characters past 3,600 (the limit is 4,000). While a reply streams in, Send turns into **Stop**, which keeps what arrived and marks it "Stopped". You can draft your next message meanwhile.
 - **Starting points:** a new chat offers three example questions; clicking one sends it.
-- **New chat** (the pen icon) clears the conversation; `Esc` or the × closes the panel and puts focus back on the bubble. A brass dot on the bubble means a reply finished while the chat was closed.
-- **Offline:** the text box is turned off and says "Chat needs a connection".
+- **New chat** (the pen icon) deletes the conversation; `Esc` or the × closes the panel and puts focus back on the bubble. A brass dot on the bubble means a reply finished while the chat was closed.
+- **Connection:** the header says Connecting…, Online, Reconnecting… or Offline. A dropped connection comes back on its own (after 1 s, then twice as long each time, up to 30 s; at once when the device comes back online), and a message sent just before the drop is sent again. Offline, the text box is turned off and says "Chat needs a connection".
+- **Limits:** one reply at a time, and 20 messages a minute. A message the server turns away stays in the chat, faded, with the reason and **Retry**.
 - **Accessibility:** finished replies are read out once by screen readers (the streaming text isn't); the typing dots hold still under reduced motion.
 
-The browser and whatever answers it speak the events in `src/lib/domain/chat.ts` through the `ChatTransport` seam (`src/lib/client/chat/transport.ts`). The next phase swaps the stand-in for a WebSocket to the server, which adds saved history, live updates across tabs and rate limits.
+How it works:
+
+- **One port:** `npm run dev` and `npm start` run `src/server/index.ts`, which serves the Next.js app and accepts the chat's socket at `/api/chat/socket`. Next keeps its own sockets (dev hot reloading). Changes to the chat's server code need a restart of `npm run dev`.
+- **Who's asking:** the socket request carries the session cookie, which the server decrypts with `AUTH_SECRET` (`src/lib/server/chat/socket-auth.ts`). No session gets a 401; a page on another site gets a 403. A socket whose session expires is closed.
+- **Events:** both ends check every event against the zod schemas in `src/lib/domain/chat.ts`. The browser sends `send` (with an id it chose, so a resend is never saved twice), `stop` and `clear`; the server sends `hello` (the last 50 messages and any reply under way), `message`, `reply.start` / `reply.delta` / `reply.end`, `cleared`, and `error` (`rate_limited`, `busy`, `invalid` or `server`).
+- **Server** (`src/lib/server/chat/`): `socket-server.ts` checks each socket, caps events at about 24 KB and pings every 30 s to drop dead ones; `chat-service.ts` saves messages, runs one turn per person at a time (a reply, or New chat) and sends every change to all of that person's sockets; `responder.ts` is the replier that Phase 2 swaps for Gemini. Messages live in the `chat_messages` collection. A reply cut off by a server restart is saved as failed.
+- **Browser** (`src/lib/client/chat/`): `connection.ts` keeps the socket up, `thread.ts` applies server events to the conversation, and `src/lib/stores/chat.ts` ties them to the UI. The socket opens the first time you open the chat, and closes when you sign out.
 
 ## Working offline
 
@@ -235,6 +242,7 @@ Pulse keeps your tasks on the device, so the installed app opens and works witho
 - **Settings:** `GET` / `PUT /api/settings` read and replace the user's preferences, stored on their user document. A setting the user never saved reads as its default. Saving changed reminder settings reschedules the user's open tasks.
 - **Reminders** (`src/lib/server/reminders.ts`, `dispatch.ts`): a task's reminder rules live on the task (`reminders`; `null` means "use the defaults"). After every write that can move them, `putTask` turns them into one `reminders` document per moment a rule fires, adding new future ones and removing ones no longer wanted. Ones already sent stay as history. The worker's `dispatchDueReminders` claims each due reminder with an atomic `findOneAndUpdate` (`pending → sending`, with a 2-minute lease), so it is sent once even with several workers. It checks the task still wants it, records it in `notifications` (what the bell lists, via `GET /api/notifications`), pushes it to every subscribed device (`push_subscriptions`, kept by `POST`/`DELETE /api/push/subscriptions`) and marks it sent. Devices whose subscription has gone (404/410) are forgotten. A temporary push failure is retried on the next run, five tries in all. If a worker dies between sending and recording, the reminder is sent again with the same push topic and notification tag, so the device shows it once.
 - **Overdue sweep:** every minute the worker logs one `overdue` activity event per due date an open task misses (for the Phase 2 nudges).
+- **Chat:** over its own WebSocket rather than `/api`, and saved only on the server (`chat_messages`); nothing of it is kept on the device for offline use. See [Assistant chat](#assistant-chat-preview).
 - **One write path on the server:** `putTask` in `src/lib/server/task-service.ts` enforces ownership and last-write-wins, schedules reminders, and logs activity events (`activity_events`: created, moved, completed, reopened, rescheduled, updated, deleted, and the worker's overdue) for the Phase 2 nudges.
 
 ## Design tokens

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { replyNote } from "@/lib/client/chat/thread";
 import { cn } from "@/lib/cn";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/hooks/use-media-query";
 import { handleDialogKeys, initialFocusIn, setBackgroundInert } from "@/lib/modal";
@@ -40,10 +41,10 @@ function ReplyAnnouncer() {
   // Only replies that finish while the panel is open.
   const [lastOnOpen] = useState(last?.id);
   const announce = last?.role === "assistant" && last.id !== lastOnOpen;
-  const stopped = last?.status === "stopped";
+  const note = announce ? replyNote(last) : null;
   return (
     <p role="status" className="sr-only">
-      {announce && (stopped ? `${last.text} (stopped)`.trim() : last.text)}
+      {announce && (note ? `${last.text} (${note})`.trim() : last.text)}
     </p>
   );
 }

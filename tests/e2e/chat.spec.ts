@@ -1,7 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
+import { clearChats } from "./chat-db";
 
-/** What the in-tab stand-in ends every reply with. */
+/** What the server's stand-in replier ends every reply with. */
 const youSaid = (text: string) => `You said: “${text}”`;
+
+test.beforeEach(async () => {
+  await clearChats();
+});
 
 async function signIn(page: Page) {
   await page.goto("/");
@@ -40,6 +45,8 @@ test("desktop: the chat floats beside the board, streams replies, stops and star
     await expect(bubble).toHaveAttribute("aria-expanded", "true");
     await expect(dialog.getByRole("heading", { name: "How can I help?" })).toBeVisible();
     await expect(composer).toBeFocused();
+    // The socket to the server is up once the header says so.
+    await expect(dialog.getByText("Online", { exact: true })).toBeVisible();
     await expect(send).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "New chat" })).toBeDisabled();
     // It doesn't block the page: the board stays usable while you chat.
@@ -88,10 +95,25 @@ test("desktop: the chat floats beside the board, streams replies, stops and star
     await expect(composer).toBeFocused();
   });
 
-  await test.step("New chat empties it", async () => {
+  await test.step("a reload brings the conversation back from the server", async () => {
+    await page.reload();
+    await expect(page.getByRole("group", { name: "Sync status" })).toHaveText("All changes synced");
+    await page.keyboard.press("c");
+    await expect(conversation).toContainText(youSaid("Plan my day"));
+    await expect(conversation).toContainText(youSaid("First line\nsecond line"));
+    await expect(conversation.getByText(/^Stopped/)).toBeVisible();
+    await expect(composer).toBeFocused();
+  });
+
+  await test.step("New chat empties it, for good", async () => {
     await dialog.getByRole("button", { name: "New chat" }).click();
     await expect(dialog.getByRole("heading", { name: "How can I help?" })).toBeVisible();
     await expect(conversation).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("group", { name: "Sync status" })).toHaveText("All changes synced");
+    await page.keyboard.press("c");
+    await expect(dialog.getByText("Online", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "How can I help?" })).toBeVisible();
   });
 
   await test.step("Esc closes it and hands focus back to the bubble", async () => {

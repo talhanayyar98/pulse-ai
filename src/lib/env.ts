@@ -8,6 +8,12 @@ export const env = {
     if (!uri) throw new Error("MONGODB_URI is not set. Copy .env.example to .env.local.");
     return uri;
   },
+  /** Session cookies are encrypted with it. Auth.js reads it itself; the chat socket needs it too. */
+  get authSecret(): string {
+    const secret = process.env.AUTH_SECRET;
+    if (!secret) throw new Error("AUTH_SECRET is not set. Copy .env.example to .env.local.");
+    return secret;
+  },
   get googleAuthConfigured(): boolean {
     return Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
   },

@@ -28,7 +28,7 @@ export function Composer() {
   const setDraft = useChat((state) => state.setDraft);
   const send = useChat((state) => state.send);
   const stop = useChat((state) => state.stop);
-  const connected = useChat((state) => state.connected);
+  const connected = useChat((state) => state.link === "connected");
   const replying = useChat(isReplying);
   const online = useOnline();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -95,12 +95,13 @@ export function Composer() {
           type={replying ? "button" : "submit"}
           aria-label={replying ? "Stop" : "Send"}
           aria-keyshortcuts={replying ? undefined : "Enter"}
-          disabled={!replying && !canSend}
+          // Stop reaches the server only while connected.
+          disabled={replying ? !connected : !canSend}
           onClick={replying ? stopReply : undefined}
           className={cn(
             "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full transition-[background-color,color,box-shadow] duration-200",
             replying
-              ? "bg-nav text-nav-fg hover:bg-nav-raised"
+              ? "bg-nav text-nav-fg hover:bg-nav-raised disabled:opacity-50"
               : "bg-cta text-on-brand shadow-cta disabled:bg-sunken disabled:bg-none disabled:text-fg-muted disabled:shadow-none",
           )}
         >

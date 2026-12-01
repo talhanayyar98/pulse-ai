@@ -18,13 +18,14 @@ export default defineConfig({
   // Full Chromium in its new headless mode: the default headless shell refuses notification
   // permission, which the reminder steps need.
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chromium" } }],
-  // The service worker only runs in production builds, so the smoke test needs one.
+  // The service worker only runs in production builds, so the smoke test needs one. `npm start`
+  // is the custom server, so the chat's WebSocket is there too.
   // Requires MongoDB on 127.0.0.1:27017 (see README → Local setup).
   webServer: {
-    command: `npm run build && npm run start -- --port ${PORT}`,
+    command: "npm run build && npm start",
     url: `http://localhost:${PORT}/board`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    env: e2eServerEnv,
+    env: { ...e2eServerEnv, PORT: String(PORT) },
   },
 });

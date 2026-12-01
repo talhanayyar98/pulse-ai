@@ -9,16 +9,20 @@ import { useChat } from "@/lib/stores/chat";
 import { AssistantAvatar } from "./AssistantAvatar";
 
 function useConnectionLine(): { label: string; dot: string } {
-  const connected = useChat((state) => state.connected);
+  const link = useChat((state) => state.link);
   const online = useOnline();
   if (!online) return { label: "Offline", dot: "bg-nav-fg-muted" };
-  if (!connected) return { label: "Connecting…", dot: "bg-nav-accent animate-pulse" };
+  if (link === "connecting") return { label: "Connecting…", dot: "bg-nav-accent animate-pulse" };
+  if (link === "reconnecting") {
+    return { label: "Reconnecting…", dot: "bg-nav-accent animate-pulse" };
+  }
   return { label: "Online", dot: "bg-success-soft" };
 }
 
 /** Navy, like the app's other chrome: who you're talking to, its connection, New chat, close. */
 export function ChatHeader({ titleId }: Readonly<{ titleId: string }>) {
   const empty = useChat(isEmpty);
+  const connected = useChat((state) => state.link === "connected");
   const clear = useChat((state) => state.clear);
   const closeChat = useChat((state) => state.closeChat);
   const { label, dot } = useConnectionLine();
@@ -40,7 +44,7 @@ export function ChatHeader({ titleId }: Readonly<{ titleId: string }>) {
         size="icon"
         aria-label="New chat"
         title="New chat"
-        disabled={empty}
+        disabled={empty || !connected}
         onClick={clear}
       >
         <NewChatIcon className="size-4.5" />
