@@ -19,9 +19,16 @@ export type ChatRole = z.infer<typeof chatRoleSchema>;
 
 /**
  * A reply that didn't finish keeps the text that arrived: "stopped" when the person pressed
- * Stop, "failed" when the assistant broke off.
+ * Stop, "blocked" when the model's safety filters ended it, "unavailable" when the model was too
+ * busy (or out of quota) to answer, and "failed" when anything else broke.
  */
-export const chatMessageStatusSchema = z.enum(["complete", "stopped", "failed"]);
+export const chatMessageStatusSchema = z.enum([
+  "complete",
+  "stopped",
+  "failed",
+  "blocked",
+  "unavailable",
+]);
 export type ChatMessageStatus = z.infer<typeof chatMessageStatusSchema>;
 
 export const chatMessageSchema = z.object({

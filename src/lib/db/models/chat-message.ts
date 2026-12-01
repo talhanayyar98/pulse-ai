@@ -1,5 +1,5 @@
 import mongoose, { type Model, Schema, model } from "mongoose";
-import type { ChatMessageStatus, ChatRole } from "@/lib/domain/chat";
+import { type ChatMessageStatus, type ChatRole, chatMessageStatusSchema } from "@/lib/domain/chat";
 
 /** One message of a person's chat with the assistant: theirs, or a reply. */
 export interface ChatMessageDoc {
@@ -21,7 +21,7 @@ const chatMessageSchema = new Schema<ChatMessageDoc>(
     role: { type: String, enum: ["user", "assistant"], required: true },
     // `required` would refuse an empty string.
     text: { type: String, default: "" },
-    status: { type: String, enum: ["complete", "stopped", "failed"], required: true },
+    status: { type: String, enum: chatMessageStatusSchema.options, required: true },
     replyTo: { type: String, default: null },
     createdAt: { type: Date, required: true },
   },

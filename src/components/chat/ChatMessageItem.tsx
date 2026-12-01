@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { AlertIcon, StopIcon } from "@/components/ui/icons";
 import { composerOf } from "@/lib/client/chat/composer";
-import { isReplying, replyNote, type UnsentMessage } from "@/lib/client/chat/thread";
+import { isReplying, replyFailed, replyNote, type UnsentMessage } from "@/lib/client/chat/thread";
 import { cn } from "@/lib/cn";
 import type { ChatErrorCode, ChatMessage } from "@/lib/domain/chat";
 import { springs } from "@/lib/motion";
@@ -45,7 +45,7 @@ export function ChatMessageItem({ entry }: Readonly<{ entry: ChatEntry }>) {
   const text = entry.kind === "message" ? entry.message.text : entry.text;
   const streaming = entry.kind === "streaming";
   const note = entry.kind === "message" ? replyNote(entry.message) : null;
-  const failed = entry.kind === "message" && entry.message.status === "failed";
+  const failed = entry.kind === "message" && replyFailed(entry.message);
   const NoteIcon = failed ? AlertIcon : StopIcon;
 
   return (

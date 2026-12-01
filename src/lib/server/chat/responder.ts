@@ -1,14 +1,28 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { ChatMessage } from "@/lib/domain/chat";
+import type { ChatMessage, ChatMessageStatus } from "@/lib/domain/chat";
 
 /**
  * Writes the assistant's reply to a conversation (oldest first, ending with the message to
  * answer), chunk by chunk. It stops early, by throwing or returning, once `signal` aborts.
+ * Throwing a ReplyError says how the reply failed; any other error saves it as "failed".
  */
 export type ChatResponder = (
   conversation: readonly ChatMessage[],
   signal: AbortSignal,
 ) => AsyncIterable<string>;
+
+/** How a reply can fail, as it's saved. */
+export type ReplyFailure = Extract<ChatMessageStatus, "failed" | "blocked" | "unavailable">;
+
+export class ReplyError extends Error {
+  readonly status: ReplyFailure;
+
+  constructor(status: ReplyFailure, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "ReplyError";
+    this.status = status;
+  }
+}
 
 export interface StandInTiming {
   /** Before the first chunk: long enough to see the typing dots. */
