@@ -1,15 +1,19 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ChatMessage, ChatMessageStatus } from "@/lib/domain/chat";
 
+/** What to answer: whose chat it is, and the conversation, ending with the message to answer. */
+export interface ChatRequest {
+  userId: string;
+  /** Oldest first. */
+  conversation: readonly ChatMessage[];
+}
+
 /**
- * Writes the assistant's reply to a conversation (oldest first, ending with the message to
- * answer), chunk by chunk. It stops early, by throwing or returning, once `signal` aborts.
- * Throwing a ReplyError says how the reply failed; any other error saves it as "failed".
+ * Writes the assistant's reply, chunk by chunk. It stops early, by throwing or returning, once
+ * `signal` aborts. Throwing a ReplyError says how the reply failed; any other error saves it as
+ * "failed".
  */
-export type ChatResponder = (
-  conversation: readonly ChatMessage[],
-  signal: AbortSignal,
-) => AsyncIterable<string>;
+export type ChatResponder = (request: ChatRequest, signal: AbortSignal) => AsyncIterable<string>;
 
 /** How a reply can fail, as it's saved. */
 export type ReplyFailure = Extract<ChatMessageStatus, "failed" | "blocked" | "unavailable">;
@@ -52,7 +56,7 @@ export function chunksOf(reply: string): string[] {
  * for real.
  */
 export function standInResponder(timing: StandInTiming = STAND_IN_TIMING): ChatResponder {
-  return async function* reply(conversation, signal) {
+  return async function* reply({ conversation }, signal) {
     const chunks = chunksOf(standInReply(conversation.at(-1)?.text ?? ""));
     await sleep(timing.thinkMs, undefined, { signal });
     for (const chunk of chunks) {

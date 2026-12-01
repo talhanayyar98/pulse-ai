@@ -117,7 +117,7 @@ export function createChatService({
     let failure: ReplyFailure | null = null;
     try {
       const conversation = await recentMessages(userId);
-      for await (const chunk of responder(conversation, signal)) {
+      for await (const chunk of responder({ userId, conversation }, signal)) {
         if (signal.aborted) break;
         streaming.text += chunk;
         broadcast(userId, { type: "reply.delta", id: streaming.id, text: chunk });
