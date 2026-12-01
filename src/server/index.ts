@@ -2,9 +2,12 @@ import { createServer } from "node:http";
 import mongoose from "mongoose";
 import next from "next";
 import { env } from "@/lib/env";
+import { createGeminiClient } from "@/lib/server/ai/gemini";
 import { createChatService } from "@/lib/server/chat/chat-service";
-import { standInResponder } from "@/lib/server/chat/responder";
+import { geminiResponder } from "@/lib/server/chat/gemini-responder";
+import { type ChatResponder, standInResponder } from "@/lib/server/chat/responder";
 import { createChatSocketServer } from "@/lib/server/chat/socket-server";
+import { getSettings } from "@/lib/server/settings";
 
 /*
  * The web process: the Next.js app plus the assistant chat's WebSocket, on one port.
@@ -24,8 +27,19 @@ const app = next({ dev, port });
 await app.prepare();
 const handle = app.getRequestHandler();
 
+/** Gemini writes the chat's replies when there's a key; a stand-in does otherwise. */
+function chatResponder(): ChatResponder {
+  const gemini = env.gemini;
+  if (!gemini) {
+    log("chat: no GEMINI_API_KEY, so a stand-in writes preview replies");
+    return standInResponder();
+  }
+  log(`chat: replies come from Gemini (${gemini.model})`);
+  return geminiResponder({ client: createGeminiClient(gemini), settingsOf: getSettings });
+}
+
 const chat = createChatSocketServer({
-  service: createChatService({ responder: standInResponder() }),
+  service: createChatService({ responder: chatResponder() }),
   authSecret: env.authSecret,
 });
 

@@ -42,6 +42,12 @@ export const DEFAULT_SETTINGS: Settings = {
   allDayReminderTime: "09:00",
 };
 
+/**
+ * The zone the server reckons in until a device reports the user's own (the app does on its
+ * first load).
+ */
+export const FALLBACK_TIME_ZONE = "UTC";
+
 /** Request and response body of /api/settings. */
 export const settingsBodySchema = z.object({ settings: settingsSchema });
 export type SettingsBody = z.infer<typeof settingsBodySchema>;

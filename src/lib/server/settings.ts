@@ -2,6 +2,7 @@ import { connectDb } from "@/lib/db/connect";
 import { UserModel } from "@/lib/db/models/user";
 import type { ReminderPolicy } from "@/lib/domain/reminders";
 import {
+  FALLBACK_TIME_ZONE,
   readSettings,
   reminderPolicy,
   reminderSettingsChanged,
@@ -9,9 +10,6 @@ import {
 } from "@/lib/domain/settings";
 import { HttpError } from "./errors";
 import { rescheduleUserReminders } from "./reminders";
-
-/** Until a device reports the user's zone (the app does on its first load), reckon in UTC. */
-const FALLBACK_TIME_ZONE = "UTC";
 
 export async function getSettings(userId: string): Promise<Settings> {
   await connectDb();
