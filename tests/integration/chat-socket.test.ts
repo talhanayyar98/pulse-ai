@@ -13,7 +13,12 @@ import {
   chatServerEventSchema,
 } from "@/lib/domain/chat";
 import { createChatService } from "@/lib/server/chat/chat-service";
-import { standInReply, standInResponder } from "@/lib/server/chat/responder";
+import {
+  type ChatResponder,
+  ReplyError,
+  standInReply,
+  standInResponder,
+} from "@/lib/server/chat/responder";
 import { type ChatSocketServer, createChatSocketServer } from "@/lib/server/chat/socket-server";
 
 const SECRET = "integration-test-secret";
@@ -39,9 +44,12 @@ let chat: ChatSocketServer;
 let site = "";
 const clients: Client[] = [];
 
-async function startServer(perMinute?: number) {
+async function startServer({
+  perMinute,
+  responder = standInResponder(TIMING),
+}: { perMinute?: number; responder?: ChatResponder } = {}) {
   chat = createChatSocketServer({
-    service: createChatService({ responder: standInResponder(TIMING), perMinute }),
+    service: createChatService({ responder, perMinute }),
     authSecret: SECRET,
   });
   server = createServer((_request, response) => response.writeHead(404).end());
@@ -288,7 +296,7 @@ describe("chat socket", () => {
 
   it("allows only so many messages a minute", async () => {
     await stopServer();
-    await startServer(2);
+    await startServer({ perMinute: 2 });
     const client = await connect(await cookieFor("ada"));
     await ask(client, "One");
     await ask(client, "Two");
@@ -326,6 +334,24 @@ describe("chat socket", () => {
     grace.send({ type: "send", id, text: "Mine now" });
     expect(await grace.next("error")).toEqual({ type: "error", code: "invalid", id });
     expect(await savedMessages("grace")).toEqual([]);
+  });
+
+  it("saves a reply that broke off with what arrived and how its responder says it failed", async () => {
+    await stopServer();
+    await startServer({
+      async *responder() {
+        yield "Half";
+        throw new ReplyError("unavailable", "The model is overloaded");
+      },
+    });
+    const client = await connect(await cookieFor("ada"));
+    const { reply } = await ask(client, "Plan my day");
+    expect(reply).toMatchObject({ text: "Half", status: "unavailable" });
+    expect((await savedMessages("ada")).at(-1)).toMatchObject({
+      _id: reply.id,
+      text: "Half",
+      status: "unavailable",
+    });
   });
 
   it("shutting down hangs up every chat and saves a reply under way as failed", async () => {

@@ -24,11 +24,14 @@ describe("standInReply / chunksOf", () => {
 });
 
 describe("standInResponder", () => {
-  const conversation = [userMessage(crypto.randomUUID(), "Plan my day")];
+  const request = {
+    userId: "ada",
+    conversation: [userMessage(crypto.randomUUID(), "Plan my day")],
+  };
 
   it("streams the note for the last message a word at a time", async () => {
     const chunks: string[] = [];
-    for await (const chunk of standInResponder(FAST)(conversation, AbortSignal.timeout(5_000))) {
+    for await (const chunk of standInResponder(FAST)(request, AbortSignal.timeout(5_000))) {
       chunks.push(chunk);
     }
     expect(chunks).toEqual(chunksOf(standInReply("Plan my day")));
@@ -38,7 +41,7 @@ describe("standInResponder", () => {
     const controller = new AbortController();
     const chunks: string[] = [];
     const reading = (async () => {
-      for await (const chunk of standInResponder(FAST)(conversation, controller.signal)) {
+      for await (const chunk of standInResponder(FAST)(request, controller.signal)) {
         chunks.push(chunk);
         controller.abort();
       }

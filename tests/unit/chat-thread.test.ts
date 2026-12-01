@@ -7,9 +7,15 @@ import {
   EMPTY_THREAD,
   isEmpty,
   isReplying,
+  replyFailed,
   replyNote,
 } from "@/lib/client/chat/thread";
-import { CHAT_MAX_LENGTH, type ChatMessage, chatText } from "@/lib/domain/chat";
+import {
+  CHAT_MAX_LENGTH,
+  type ChatMessage,
+  chatMessageStatusSchema,
+  chatText,
+} from "@/lib/domain/chat";
 
 function message(id: string, overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
@@ -173,6 +179,30 @@ describe("replyNote", () => {
     expect(replyNote(reply("a1", "u1", "", "stopped"))).toBe("Stopped before replying");
     expect(replyNote(reply("a1", "u1", "Half", "failed"))).toBe("Cut short by an error");
     expect(replyNote(reply("a1", "u1", "", "failed"))).toBe("Something went wrong. Try again.");
+  });
+
+  it("says when the model was busy or its safety filters ended the reply", () => {
+    expect(replyNote(reply("a1", "u1", "", "unavailable"))).toBe(
+      "The assistant is busy right now. Try again later.",
+    );
+    expect(replyNote(reply("a1", "u1", "Half", "unavailable"))).toBe(
+      "Cut short: the assistant stopped responding",
+    );
+    expect(replyNote(reply("a1", "u1", "", "blocked"))).toBe(
+      "Blocked by the AI's safety filters. Try asking another way.",
+    );
+    expect(replyNote(reply("a1", "u1", "Half", "blocked"))).toBe(
+      "Cut short by the AI's safety filters",
+    );
+  });
+});
+
+describe("replyFailed", () => {
+  it("is true for replies that broke off, not finished or stopped ones", () => {
+    const failed = chatMessageStatusSchema.options.filter((status) =>
+      replyFailed(reply("a1", "u1", "", status)),
+    );
+    expect(failed).toEqual(["failed", "blocked", "unavailable"]);
   });
 });
 

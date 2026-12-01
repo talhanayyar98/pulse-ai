@@ -12,7 +12,7 @@ import {
 import { MINUTE_MS } from "@/lib/domain/duration";
 import { clearMessages, recentMessages, saveReply, saveUserMessage } from "./messages";
 import { RateLimiter } from "./rate-limit";
-import type { ChatResponder } from "./responder";
+import { type ChatResponder, ReplyError, type ReplyFailure } from "./responder";
 
 /** One open chat, such as a browser tab's socket. */
 export interface ChatPeer {
@@ -53,6 +53,19 @@ interface Turn {
 
 /** How many times hello reads the history again when it changed while being read. */
 const HELLO_READS = 3;
+
+/**
+ * How a responder's error leaves the reply. A busy or blocked model is logged as a warning:
+ * nothing here broke.
+ */
+function failureOf(error: unknown): ReplyFailure {
+  if (error instanceof ReplyError && error.status !== "failed") {
+    console.warn(`[chat] reply ${error.status}: ${error.message}`);
+    return error.status;
+  }
+  console.error("[chat] reply failed", error);
+  return "failed";
+}
 
 /**
  * The chat on the server: one conversation per person, saved in `chat_messages`. Each person
@@ -101,25 +114,23 @@ export function createChatService({
     turn.reply = streaming;
     broadcast(userId, { type: "reply.start", id: streaming.id, replyTo: to.id });
 
-    let failed = false;
+    let failure: ReplyFailure | null = null;
     try {
       const conversation = await recentMessages(userId);
-      for await (const chunk of responder(conversation, signal)) {
+      for await (const chunk of responder({ userId, conversation }, signal)) {
         if (signal.aborted) break;
         streaming.text += chunk;
         broadcast(userId, { type: "reply.delta", id: streaming.id, text: chunk });
       }
     } catch (error) {
-      if (!signal.aborted) {
-        failed = true;
-        console.error("[chat] reply failed", error);
-      }
+      if (!signal.aborted) failure = failureOf(error);
     }
     // New chat: the conversation is gone, and its chats are told so.
     if (signal.reason === CLEARED) return;
 
     let status: ChatMessageStatus = "complete";
-    if (failed || signal.reason === CLOSING) status = "failed";
+    if (failure) status = failure;
+    else if (signal.reason === CLOSING) status = "failed";
     else if (signal.aborted) status = "stopped";
     const message: ChatMessage = {
       ...streaming,

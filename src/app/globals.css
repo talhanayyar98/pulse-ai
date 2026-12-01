@@ -365,7 +365,7 @@
   }
 }
 
-/* Rendered Markdown (task descriptions). */
+/* Rendered Markdown (task descriptions, assistant replies). */
 @layer components {
   .markdown {
     font-size: 0.875rem;
@@ -442,6 +442,13 @@
       border-color: var(--color-line);
       margin: 1rem 0;
     }
+  }
+
+  /* The caret of a reply still streaming in: after its last paragraph, or its last list item. */
+  .typing-caret > :last-child:not(ul, ol)::after,
+  .typing-caret > :is(ul, ol):last-child > li:last-child::after {
+    content: "";
+    @apply ml-0.5 inline-block h-3.5 w-0.5 animate-pulse rounded-full bg-brand align-[-2px];
   }
 }
 

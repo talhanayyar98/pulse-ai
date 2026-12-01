@@ -110,7 +110,20 @@ export function replyNote({ status, text }: ChatMessage): string | null {
       return text === "" ? "Stopped before replying" : "Stopped";
     case "failed":
       return text === "" ? "Something went wrong. Try again." : "Cut short by an error";
+    case "unavailable":
+      return text === ""
+        ? "The assistant is busy right now. Try again later."
+        : "Cut short: the assistant stopped responding";
+    case "blocked":
+      return text === ""
+        ? "Blocked by the AI's safety filters. Try asking another way."
+        : "Cut short by the AI's safety filters";
   }
+}
+
+/** A reply that broke off, rather than finishing or being stopped. */
+export function replyFailed({ status }: ChatMessage): boolean {
+  return status !== "complete" && status !== "stopped";
 }
 
 export function isEmpty(thread: ChatThread): boolean {

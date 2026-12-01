@@ -18,6 +18,7 @@ import { useChat } from "@/lib/stores/chat";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
+import { ReplyText } from "./ReplyText";
 
 const MOTION = {
   // Springs out of the bubble's corner.
@@ -42,10 +43,12 @@ function ReplyAnnouncer() {
   const [lastOnOpen] = useState(last?.id);
   const announce = last?.role === "assistant" && last.id !== lastOnOpen;
   const note = announce ? replyNote(last) : null;
+  // Rendered, so screen readers don't read out the Markdown's asterisks.
   return (
-    <p role="status" className="sr-only">
-      {announce && (note ? `${last.text} (${note})`.trim() : last.text)}
-    </p>
+    <div role="status" className="sr-only">
+      {announce && last.text !== "" && <ReplyText text={last.text} />}
+      {note && <p>({note})</p>}
+    </div>
   );
 }
 

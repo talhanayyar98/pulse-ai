@@ -10,4 +10,7 @@ export const e2eServerEnv = {
   AUTH_TRUST_HOST: "true",
   AUTH_DEV_LOGIN: "true",
   CRON_SECRET: E2E_CRON_SECRET,
+  // The chat answers with its stand-in, even when .env.local has a key (Next doesn't override
+  // a variable that's already set, even to "").
+  GEMINI_API_KEY: "",
 };

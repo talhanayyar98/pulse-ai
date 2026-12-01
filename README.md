@@ -43,6 +43,8 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys (`npx web-push generate-vapid-keys`); without them no push is sent |
 | `VAPID_SUBJECT`                          | Contact for push services: a real `mailto:` address or an `https` URL            |
 | `CRON_SECRET`                            | Enables `GET /api/cron/tick` for hosts without a worker process                  |
+| `GEMINI_API_KEY`                         | Google Gemini writes the chat's replies; without it a stand-in answers           |
+| `GEMINI_MODEL`                           | Which Gemini model answers (default `gemini-3.5-flash-lite`)                     |
 
 ### Google sign-in
 
@@ -153,7 +155,7 @@ Pulse is two processes from this repository, plus MongoDB:
 The recommended setup is both processes on a host that keeps them running (Railway, Fly.io or a small VPS), with MongoDB on Atlas's free tier:
 
 1. Create a MongoDB Atlas cluster and put its connection string in `MONGODB_URI`.
-2. Set the same environment on both processes: `MONGODB_URI`, `AUTH_SECRET`, `AUTH_TRUST_HOST=true`, the Google sign-in pair, and the three `VAPID_*` values. Don't set `AUTH_DEV_LOGIN`.
+2. Set the same environment on both processes: `MONGODB_URI`, `AUTH_SECRET`, `AUTH_TRUST_HOST=true`, the Google sign-in pair, and the three `VAPID_*` values. Don't set `AUTH_DEV_LOGIN`. The web process also takes `GEMINI_API_KEY` (and `GEMINI_MODEL`, if you want another model) for the chat.
 3. Web: build with `npm ci && npm run build`, start with `npm start`. Worker: `npm ci`, start with `npm run worker`. The worker reads `.env.local` only if one exists; on a host, environment variables do the job.
 4. Serve the web process over HTTPS (push, service workers and installing all need it) and add `https://<your domain>/api/auth/callback/google` to the Google OAuth client.
 
@@ -186,9 +188,21 @@ Running two copies of the worker (for example during a deploy) is safe: each rem
 - Upcoming repeats appear as dashed chips in Week and Month; clicking one opens the current task.
 - Dates are worked out in your local time, so "Mondays 9:00 AM" stays at 9:00 AM when the clocks change.
 
-## Assistant chat (preview)
+## Assistant chat
 
-The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. It talks to the server over a WebSocket, and the conversation is saved to your account, so it's there after a reload and in every tab and device you have it open in. **No AI model is connected yet:** replies come from a stand-in on the server (`src/lib/server/chat/responder.ts`) that streams back a short preview note quoting your message.
+The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) opens a conversation with the Pulse assistant. It talks to the server over a WebSocket, and the conversation is saved to your account, so it's there after a reload and in every tab and device you have it open in. Replies are written by Google Gemini and stream in as they're written.
+
+**What it knows:** what Pulse is and how to use it, and the date and time where you are (from the time zone in your settings) and the day your weeks start. **It can't see your tasks yet** (that's Phase 3): asked about them, it says so and helps with what you tell it. Its replies use simple Markdown: lists, bold, links and code (no images).
+
+### Connecting Gemini
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) (the free tier is enough to try it).
+2. Put it in `GEMINI_API_KEY` in `.env.local` and restart `npm run dev`. The server logs `chat: replies come from Gemini (gemini-3.5-flash-lite)`.
+3. Optionally, set `GEMINI_MODEL` to another model id from [Gemini's model list](https://ai.google.dev/gemini-api/docs/models).
+
+Without a key the chat still works: a stand-in on the server (`src/lib/server/chat/responder.ts`) streams back a short preview note quoting your message, and the server logs that it's using it. The e2e tests always use the stand-in, whatever `.env.local` says.
+
+Good to know about the free tier: its limits are low and shared by everyone using the server (they're per Google Cloud project, and the daily ones reset at midnight Pacific time), and Google may use what's sent to improve its products. Don't send anything private; a key from a project with billing turned on avoids both.
 
 - **Desktop:** a floating card above the bubble. It doesn't block the page, so you can keep working on the board while it's open. It stays below the view header on short windows.
 - **Phones:** a full-screen sheet; the page behind it is inert until you close it.
@@ -197,6 +211,7 @@ The chat bubble (bottom right on desktop, above the **+** on phones, or `C`) ope
 - **New chat** (the pen icon) deletes the conversation; `Esc` or the × closes the panel and puts focus back on the bubble. A brass dot on the bubble means a reply finished while the chat was closed.
 - **Connection:** the header says Connecting…, Online, Reconnecting… or Offline. A dropped connection comes back on its own (after 1 s, then twice as long each time, up to 30 s; at once when the device comes back online), and a message sent just before the drop is sent again. Offline, the text box is turned off and says "Chat needs a connection".
 - **Limits:** one reply at a time, and 20 messages a minute. A message the server turns away stays in the chat, faded, with the reason and **Retry**.
+- **When Gemini can't answer:** a reply keeps whatever arrived and says why underneath: "The assistant is busy right now" (over the quota, overloaded or not answering), "Blocked by the AI's safety filters", or "Something went wrong" (anything else, a wrong key included: the server log says which).
 - **Accessibility:** finished replies are read out once by screen readers (the streaming text isn't); the typing dots hold still under reduced motion.
 
 How it works:
@@ -204,7 +219,8 @@ How it works:
 - **One port:** `npm run dev` and `npm start` run `src/server/index.ts`, which serves the Next.js app and accepts the chat's socket at `/api/chat/socket`. Next keeps its own sockets (dev hot reloading). Changes to the chat's server code need a restart of `npm run dev`.
 - **Who's asking:** the socket request carries the session cookie, which the server decrypts with `AUTH_SECRET` (`src/lib/server/chat/socket-auth.ts`). No session gets a 401; a page on another site gets a 403. A socket whose session expires is closed.
 - **Events:** both ends check every event against the zod schemas in `src/lib/domain/chat.ts`. The browser sends `send` (with an id it chose, so a resend is never saved twice), `stop` and `clear`; the server sends `hello` (the last 50 messages and any reply under way), `message`, `reply.start` / `reply.delta` / `reply.end`, `cleared`, and `error` (`rate_limited`, `busy`, `invalid` or `server`).
-- **Server** (`src/lib/server/chat/`): `socket-server.ts` checks each socket, caps events at about 24 KB and pings every 30 s to drop dead ones; `chat-service.ts` saves messages, runs one turn per person at a time (a reply, or New chat) and sends every change to all of that person's sockets; `responder.ts` is the replier that Phase 2 swaps for Gemini. Messages live in the `chat_messages` collection. A reply cut off by a server restart is saved as failed.
+- **Server** (`src/lib/server/chat/`): `socket-server.ts` checks each socket, caps events at about 24 KB and pings every 30 s to drop dead ones; `chat-service.ts` saves messages, runs one turn per person at a time (a reply, or New chat) and sends every change to all of that person's sockets. A responder writes each reply (`responder.ts` defines the seam and the stand-in); a responder throws `ReplyError` to save a reply as `unavailable` or `blocked` rather than `failed`. Messages live in the `chat_messages` collection. A reply cut off by a server restart is saved as failed.
+- **Gemini** (`src/lib/server/ai/`): `gemini.ts` calls `models.streamGenerateContent` with plain `fetch` (no SDK), the key in the `x-goog-api-key` header, and reads the reply's server-sent events with `sse.ts`, leaving out the model's thoughts. It retries a 5xx or a dropped connection twice (after 1 s, then 2 s) but not a 429, and gives up if nothing arrives for 60 s. Stop aborts the request. `src/lib/server/chat/gemini-responder.ts` builds each request: `prompt.ts` writes the system instruction and turns the newest messages, up to 32,000 characters, into Gemini's turns (it leaves out empty and blocked replies, and joins messages by the same side in a row).
 - **Browser** (`src/lib/client/chat/`): `connection.ts` keeps the socket up, `thread.ts` applies server events to the conversation, and `src/lib/stores/chat.ts` ties them to the UI. The socket opens the first time you open the chat, and closes when you sign out.
 
 ## Working offline
@@ -242,7 +258,7 @@ Pulse keeps your tasks on the device, so the installed app opens and works witho
 - **Settings:** `GET` / `PUT /api/settings` read and replace the user's preferences, stored on their user document. A setting the user never saved reads as its default. Saving changed reminder settings reschedules the user's open tasks.
 - **Reminders** (`src/lib/server/reminders.ts`, `dispatch.ts`): a task's reminder rules live on the task (`reminders`; `null` means "use the defaults"). After every write that can move them, `putTask` turns them into one `reminders` document per moment a rule fires, adding new future ones and removing ones no longer wanted. Ones already sent stay as history. The worker's `dispatchDueReminders` claims each due reminder with an atomic `findOneAndUpdate` (`pending → sending`, with a 2-minute lease), so it is sent once even with several workers. It checks the task still wants it, records it in `notifications` (what the bell lists, via `GET /api/notifications`), pushes it to every subscribed device (`push_subscriptions`, kept by `POST`/`DELETE /api/push/subscriptions`) and marks it sent. Devices whose subscription has gone (404/410) are forgotten. A temporary push failure is retried on the next run, five tries in all. If a worker dies between sending and recording, the reminder is sent again with the same push topic and notification tag, so the device shows it once.
 - **Overdue sweep:** every minute the worker logs one `overdue` activity event per due date an open task misses (for the Phase 2 nudges).
-- **Chat:** over its own WebSocket rather than `/api`, and saved only on the server (`chat_messages`); nothing of it is kept on the device for offline use. See [Assistant chat](#assistant-chat-preview).
+- **Chat:** over its own WebSocket rather than `/api`, and saved only on the server (`chat_messages`); nothing of it is kept on the device for offline use. With a key set, each message and the recent conversation go to Google Gemini to write the reply. See [Assistant chat](#assistant-chat).
 - **One write path on the server:** `putTask` in `src/lib/server/task-service.ts` enforces ownership and last-write-wins, schedules reminders, and logs activity events (`activity_events`: created, moved, completed, reopened, rescheduled, updated, deleted, and the worker's overdue) for the Phase 2 nudges.
 
 ## Design tokens

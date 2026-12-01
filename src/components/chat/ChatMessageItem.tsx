@@ -1,12 +1,13 @@
 import { motion } from "motion/react";
 import { AlertIcon, StopIcon } from "@/components/ui/icons";
 import { composerOf } from "@/lib/client/chat/composer";
-import { isReplying, replyNote, type UnsentMessage } from "@/lib/client/chat/thread";
+import { isReplying, replyFailed, replyNote, type UnsentMessage } from "@/lib/client/chat/thread";
 import { cn } from "@/lib/cn";
 import type { ChatErrorCode, ChatMessage } from "@/lib/domain/chat";
 import { springs } from "@/lib/motion";
 import { useChat } from "@/lib/stores/chat";
 import { AssistantAvatar } from "./AssistantAvatar";
+import { ReplyText } from "./ReplyText";
 import { TypingDots } from "./TypingDots";
 
 /** What a chat row shows: a saved or pending message, one the server refused, or the reply streaming in. */
@@ -45,7 +46,7 @@ export function ChatMessageItem({ entry }: Readonly<{ entry: ChatEntry }>) {
   const text = entry.kind === "message" ? entry.message.text : entry.text;
   const streaming = entry.kind === "streaming";
   const note = entry.kind === "message" ? replyNote(entry.message) : null;
-  const failed = entry.kind === "message" && entry.message.status === "failed";
+  const failed = entry.kind === "message" && replyFailed(entry.message);
   const NoteIcon = failed ? AlertIcon : StopIcon;
 
   return (
@@ -56,15 +57,9 @@ export function ChatMessageItem({ entry }: Readonly<{ entry: ChatEntry }>) {
           <TypingDots />
         ) : (
           text !== "" && (
-            <p className="wrap-break-word whitespace-pre-wrap">
-              {text}
-              {streaming && (
-                <span
-                  aria-hidden
-                  className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse rounded-full bg-brand align-[-2px]"
-                />
-              )}
-            </p>
+            <div className={cn("markdown wrap-break-word text-fg", streaming && "typing-caret")}>
+              <ReplyText text={text} />
+            </div>
           )
         )}
         {note && (

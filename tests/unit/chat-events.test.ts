@@ -52,7 +52,7 @@ describe("chatServerEventSchema", () => {
   });
 
   it("accepts saved replies in every state, empty ones included", () => {
-    for (const status of ["complete", "stopped", "failed"]) {
+    for (const status of ["complete", "stopped", "failed", "blocked", "unavailable"]) {
       const message = { ...userMessage(id, ""), role: "assistant", status, replyTo: id };
       expect(chatServerEventSchema.safeParse({ type: "reply.end", message }).success).toBe(true);
     }

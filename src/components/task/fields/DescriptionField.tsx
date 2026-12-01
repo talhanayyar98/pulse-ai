@@ -9,8 +9,8 @@ import { useDraft } from "@/lib/hooks/use-draft";
 type Mode = "write" | "preview";
 
 // Fetched the first time a description is shown (the service worker precaches it for offline).
-const MarkdownPreview = dynamic(
-  () => import("./MarkdownPreview").then((mod) => mod.MarkdownPreview),
+const MarkdownText = dynamic(
+  () => import("@/components/ui/MarkdownText").then((mod) => mod.MarkdownText),
   {
     loading: () => (
       <div aria-hidden className="flex flex-col gap-2 py-1">
@@ -60,7 +60,7 @@ export function DescriptionField({
         />
       ) : draft ? (
         <div className="markdown animate-fade-up rounded-xl border border-line bg-canvas px-4 py-3">
-          <MarkdownPreview source={draft} />
+          <MarkdownText source={draft} />
         </div>
       ) : (
         <button

@@ -1,3 +1,6 @@
+/** The model that writes the chat's replies unless GEMINI_MODEL names another. */
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
 /**
  * Server environment, read lazily so `next build` works without a database configured.
  * Auth.js reads AUTH_SECRET, AUTH_URL, AUTH_TRUST_HOST and AUTH_GOOGLE_* itself.
@@ -31,5 +34,10 @@ export const env = {
   /** Shared secret of /api/cron/tick; the route doesn't exist without one. */
   get cronSecret(): string | null {
     return process.env.CRON_SECRET || null;
+  },
+  /** Google Gemini writes the chat's replies; null without a key, and a stand-in answers. */
+  get gemini(): { apiKey: string; model: string } | null {
+    const apiKey = process.env.GEMINI_API_KEY;
+    return apiKey ? { apiKey, model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL } : null;
   },
 };
