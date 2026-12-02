@@ -62,7 +62,7 @@ export function describeOffset({ amount, unit }: OffsetPreset, allDay: boolean):
 /** Compact toggle text: "Due time", "15 min", "1 hr", "2 days", "1 wk". */
 export function shortOffset({ amount, unit }: OffsetPreset, allDay: boolean): string {
   if (amount === 0) return allDay ? "On the day" : "Due time";
-  if (unit === "days") return amount === 1 ? "1 day" : `${amount} days`;
+  if (unit === "days") return `${amount} ${amount === 1 ? SINGULAR.days : "days"}`;
   return `${amount} ${SHORT[unit]}`;
 }
 
