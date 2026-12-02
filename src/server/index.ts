@@ -8,6 +8,7 @@ import { createChatService } from "@/lib/server/chat/chat-service";
 import { geminiResponder } from "@/lib/server/chat/gemini-responder";
 import { type ChatResponder, standInResponder } from "@/lib/server/chat/responder";
 import { createChatSocketServer } from "@/lib/server/chat/socket-server";
+import { createLog } from "@/lib/server/log";
 import { taskContext } from "@/lib/server/rag/task-context";
 import { createTaskIndex } from "@/lib/server/rag/task-index";
 import { getSettings } from "@/lib/server/settings";
@@ -21,9 +22,7 @@ import { getSettings } from "@/lib/server/settings";
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT) || 3000;
 
-function log(message: string): void {
-  console.log(`[web] ${new Date().toISOString()} ${message}`);
-}
+const log = createLog("web");
 
 const app = next({ dev, port });
 // Loads .env files too, so the environment is complete from here on.
