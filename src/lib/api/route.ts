@@ -4,6 +4,10 @@ import { HttpError } from "@/lib/server/errors";
 
 type Handler = (request: Request) => Promise<Response>;
 
+function sendsJson(request: Request): boolean {
+  return request.headers.get("content-type")?.includes("application/json") ?? false;
+}
+
 /**
  * Wraps a route handler: maps validation and HTTP errors to JSON responses, and requires
  * JSON bodies on writes (a cross-site <form> can't send application/json without CORS).
@@ -11,10 +15,7 @@ type Handler = (request: Request) => Promise<Response>;
 export function route(handler: Handler): Handler {
   return async (request) => {
     try {
-      if (
-        request.method !== "GET" &&
-        !request.headers.get("content-type")?.includes("application/json")
-      ) {
+      if (request.method !== "GET" && !sendsJson(request)) {
         throw new HttpError(415, "Expected application/json");
       }
       return await handler(request);
