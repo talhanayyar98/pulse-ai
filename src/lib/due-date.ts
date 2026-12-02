@@ -16,6 +16,8 @@ import type { Task } from "@/lib/domain/task";
 
 type Due = Pick<Task, "dueAt" | "allDay">;
 
+const NO_DUE: Due = { dueAt: null, allDay: false };
+
 /** Values for native `<input type="date">` and `<input type="time">`, in local time. */
 export function dueToInputs({ dueAt, allDay }: Due): { date: string; time: string } {
   if (!dueAt) return { date: "", time: "" };
@@ -26,10 +28,10 @@ export function dueToInputs({ dueAt, allDay }: Due): { date: string; time: strin
 /** A date without a time makes the task due all day (stored as local midnight). */
 export function inputsToDue(date: string, time: string): Due {
   const day = parseDayKey(date);
-  if (!day) return { dueAt: null, allDay: false };
+  if (!day) return NO_DUE;
   if (!time) return { dueAt: startOfDay(day).toISOString(), allDay: true };
   const at = parse(`${date} ${time}`, "yyyy-MM-dd HH:mm", new Date());
-  return isValid(at) ? { dueAt: at.toISOString(), allDay: false } : { dueAt: null, allDay: false };
+  return isValid(at) ? { dueAt: at.toISOString(), allDay: false } : NO_DUE;
 }
 
 /**
