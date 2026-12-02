@@ -23,13 +23,16 @@ import type { TaskStatus } from "./task-status";
 /** A local calendar day, "yyyy-MM-dd". */
 export type DayKey = string;
 
+/** date-fns pattern of a DayKey, as native date inputs speak it too. */
+const DAY_KEY_FORMAT = "yyyy-MM-dd";
+
 export function dayKey(date: Date): DayKey {
-  return format(date, "yyyy-MM-dd");
+  return format(date, DAY_KEY_FORMAT);
 }
 
 /** Local midnight of the day, or null for anything that isn't a "yyyy-MM-dd" date. */
 export function parseDayKey(key: DayKey): Date | null {
-  const day = parse(key, "yyyy-MM-dd", new Date());
+  const day = parse(key, DAY_KEY_FORMAT, new Date());
   return isValid(day) ? day : null;
 }
 
