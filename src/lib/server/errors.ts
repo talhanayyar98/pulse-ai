@@ -9,6 +9,12 @@ export class HttpError extends Error {
   }
 }
 
+/** MongoDB's error code for a write that breaks a unique index. */
+const DUPLICATE_KEY = 11000;
+
+/** Whether a MongoDB write failed because a unique index already holds its key. */
 export function isDuplicateKeyError(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+  return (
+    typeof error === "object" && error !== null && "code" in error && error.code === DUPLICATE_KEY
+  );
 }
