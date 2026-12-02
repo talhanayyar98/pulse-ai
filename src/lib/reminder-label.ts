@@ -25,8 +25,10 @@ export const ALL_DAY_PRESETS: readonly OffsetPreset[] = [
   { amount: 1, unit: "weeks" },
 ];
 
-export const sameOffset = (a: OffsetPreset, b: OffsetPreset) =>
-  a.amount === b.amount && a.unit === b.unit;
+/** Whether two offsets remind at the same lead time, as written (1 hour is not 60 minutes). */
+export function sameOffset(a: OffsetPreset, b: OffsetPreset): boolean {
+  return a.amount === b.amount && a.unit === b.unit;
+}
 
 const UNIT_MINUTES: Record<ReminderUnit, number> = {
   minutes: 1,
