@@ -11,6 +11,7 @@ import {
   startOfHour,
 } from "date-fns";
 import { CLOCK } from "@/lib/clock";
+import { dayKey, parseDayKey } from "@/lib/domain/calendar";
 import type { Task } from "@/lib/domain/task";
 
 type Due = Pick<Task, "dueAt" | "allDay">;
@@ -19,13 +20,13 @@ type Due = Pick<Task, "dueAt" | "allDay">;
 export function dueToInputs({ dueAt, allDay }: Due): { date: string; time: string } {
   if (!dueAt) return { date: "", time: "" };
   const due = new Date(dueAt);
-  return { date: format(due, "yyyy-MM-dd"), time: allDay ? "" : format(due, "HH:mm") };
+  return { date: dayKey(due), time: allDay ? "" : format(due, "HH:mm") };
 }
 
 /** A date without a time makes the task due all day (stored as local midnight). */
 export function inputsToDue(date: string, time: string): Due {
-  const day = parse(date, "yyyy-MM-dd", new Date());
-  if (!date || !isValid(day)) return { dueAt: null, allDay: false };
+  const day = parseDayKey(date);
+  if (!day) return { dueAt: null, allDay: false };
   if (!time) return { dueAt: startOfDay(day).toISOString(), allDay: true };
   const at = parse(`${date} ${time}`, "yyyy-MM-dd HH:mm", new Date());
   return isValid(at) ? { dueAt: at.toISOString(), allDay: false } : { dueAt: null, allDay: false };
@@ -36,8 +37,8 @@ export function inputsToDue(date: string, time: string): Due {
  * (late in the evening, the last minute of the day), 9:00 AM on any other day.
  */
 export function suggestedTime(date: string, now: Date): string {
-  const day = parse(date, "yyyy-MM-dd", now);
-  if (!isValid(day) || !isSameDay(day, now)) return "09:00";
+  const day = parseDayKey(date);
+  if (!day || !isSameDay(day, now)) return "09:00";
   const next = addHours(startOfHour(now), 1);
   return isSameDay(next, now) ? format(next, "HH:mm") : "23:59";
 }
