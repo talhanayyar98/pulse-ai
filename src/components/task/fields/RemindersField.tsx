@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { PlusIcon, XIcon } from "@/components/ui/icons";
 import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useReminderPolicy } from "@/lib/client/reminders";
+import { dayKey } from "@/lib/domain/calendar";
 import {
   type AbsoluteReminder,
   effectiveReminders,
@@ -108,7 +109,7 @@ type Moment = { date: string; time: string };
 /** The next full hour, as date and time inputs speak it (local time). */
 function nextHour(): Moment {
   const at = addHours(startOfHour(new Date()), 1);
-  return { date: format(at, "yyyy-MM-dd"), time: format(at, "HH:mm") };
+  return { date: dayKey(at), time: format(at, "HH:mm") };
 }
 
 function SetTimeReminders({
@@ -187,7 +188,7 @@ function SetTimeReminders({
             aria-label="Reminder date"
             autoFocus
             required
-            min={format(now, "yyyy-MM-dd")}
+            min={dayKey(now)}
             value={draft.date}
             onChange={(event) => setDraft({ ...draft, date: event.target.value })}
             className="field tabular-nums"
