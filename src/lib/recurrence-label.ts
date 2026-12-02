@@ -37,7 +37,8 @@ export function intervalUnit(rule: Pick<Recurrence, "freq" | "interval">): strin
   return rule.interval === 1 ? unit : `${rule.interval} ${unit}s`;
 }
 
-const WORKWEEK = [1, 2, 3, 4, 5];
+/** Monday to Friday, as date-fns weekday numbers. */
+const WORKWEEK: readonly number[] = [1, 2, 3, 4, 5];
 
 /** "Every weekday", "Every 2 weeks on Mon and Thu", "Every month on the 1st and 15th". */
 export function describeRecurrence(rule: Recurrence, weekStartsOn: WeekStartsOn): string {
@@ -48,7 +49,11 @@ export function describeRecurrence(rule: Recurrence, weekStartsOn: WeekStartsOn)
   }
   const chosen = new Set(rule.byWeekday);
   if (rule.interval === 1 && chosen.size === 7) return "Every day";
-  if (rule.interval === 1 && chosen.size === 5 && WORKWEEK.every((day) => chosen.has(day))) {
+  if (
+    rule.interval === 1 &&
+    chosen.size === WORKWEEK.length &&
+    WORKWEEK.every((day) => chosen.has(day))
+  ) {
     return "Every weekday";
   }
   const days = weekdaysFrom(weekStartsOn)

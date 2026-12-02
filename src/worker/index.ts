@@ -3,6 +3,7 @@ import cron from "node-cron";
 import { connectDb } from "@/lib/db/connect";
 import { env } from "@/lib/env";
 import { dispatchDueReminders } from "@/lib/server/dispatch";
+import { createLog } from "@/lib/server/log";
 import { sweepOverdue } from "@/lib/server/overdue";
 
 /*
@@ -11,9 +12,7 @@ import { sweepOverdue } from "@/lib/server/overdue";
  * overdue events are logged once each, so nothing is sent or logged twice.
  */
 
-function log(message: string): void {
-  console.log(`[worker] ${new Date().toISOString()} ${message}`);
-}
+const log = createLog("worker");
 
 async function sendReminders(): Promise<void> {
   try {

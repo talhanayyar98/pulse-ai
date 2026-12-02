@@ -7,21 +7,24 @@ const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
  */
 const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2";
 
+/** A variable the server can't run without; throws a hint when it's missing. */
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set. Copy .env.example to .env.local.`);
+  return value;
+}
+
 /**
  * Server environment, read lazily so `next build` works without a database configured.
  * Auth.js reads AUTH_SECRET, AUTH_URL, AUTH_TRUST_HOST and AUTH_GOOGLE_* itself.
  */
 export const env = {
   get mongodbUri(): string {
-    const uri = process.env.MONGODB_URI;
-    if (!uri) throw new Error("MONGODB_URI is not set. Copy .env.example to .env.local.");
-    return uri;
+    return required("MONGODB_URI");
   },
   /** Session cookies are encrypted with it. Auth.js reads it itself; the chat socket needs it too. */
   get authSecret(): string {
-    const secret = process.env.AUTH_SECRET;
-    if (!secret) throw new Error("AUTH_SECRET is not set. Copy .env.example to .env.local.");
-    return secret;
+    return required("AUTH_SECRET");
   },
   get googleAuthConfigured(): boolean {
     return Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);

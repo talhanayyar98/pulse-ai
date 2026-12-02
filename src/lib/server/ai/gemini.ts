@@ -8,6 +8,7 @@ import {
   postJson,
   type RequestOptions,
 } from "./api";
+import { MINUTE_MS } from "@/lib/domain/duration";
 import { sseData } from "./sse";
 
 /*
@@ -49,7 +50,7 @@ export interface GeminiClient {
 }
 
 /** Thinking models can be quiet for a while before their first words. */
-const IDLE_MS = 60_000;
+const IDLE_MS = MINUTE_MS;
 
 /** Endings of a reply that finished as it should (MAX_TOKENS: at the length limit). */
 const FINISHED = new Set(["FINISH_REASON_UNSPECIFIED", "STOP", "MAX_TOKENS"]);
