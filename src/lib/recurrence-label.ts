@@ -49,7 +49,11 @@ export function describeRecurrence(rule: Recurrence, weekStartsOn: WeekStartsOn)
   }
   const chosen = new Set(rule.byWeekday);
   if (rule.interval === 1 && chosen.size === 7) return "Every day";
-  if (rule.interval === 1 && chosen.size === WORKWEEK.length && WORKWEEK.every((day) => chosen.has(day))) {
+  if (
+    rule.interval === 1 &&
+    chosen.size === WORKWEEK.length &&
+    WORKWEEK.every((day) => chosen.has(day))
+  ) {
     return "Every weekday";
   }
   const days = weekdaysFrom(weekStartsOn)
