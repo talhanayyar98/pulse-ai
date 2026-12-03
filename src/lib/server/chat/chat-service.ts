@@ -11,7 +11,7 @@ import {
 } from "@/lib/domain/chat";
 import { MINUTE_MS } from "@/lib/domain/duration";
 import { clearMessages, recentMessages, saveReply, saveUserMessage } from "./messages";
-import { RateLimiter } from "./rate-limit";
+import { RateLimiter } from "../rate-limit";
 import { type ChatResponder, ReplyError, type ReplyFailure } from "./responder";
 
 /** One open chat, such as a browser tab's socket. */

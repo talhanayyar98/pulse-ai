@@ -1,7 +1,7 @@
 import { encode } from "next-auth/jwt";
 import { describe, expect, it } from "vitest";
 import { userMessage } from "@/lib/domain/chat";
-import { RateLimiter } from "@/lib/server/chat/rate-limit";
+import { RateLimiter } from "@/lib/server/rate-limit";
 import { chunksOf, standInReply, standInResponder } from "@/lib/server/chat/responder";
 import { isSameSite, sessionUser } from "@/lib/server/chat/socket-auth";
 
