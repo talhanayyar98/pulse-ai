@@ -1,24 +1,30 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 
-/** Submit button that shows a pending state while its form's server action runs. */
+/** A full-width submit button, with a spinner while its form is on its way. */
 export function SubmitButton({
   children,
-  variant,
-}: Readonly<{ children: ReactNode; variant: ButtonProps["variant"] }>) {
+  variant = "primary",
+  disabled = false,
+}: Readonly<Pick<ButtonProps, "children" | "variant" | "disabled">>) {
   const { pending } = useFormStatus();
   return (
     <Button
       type="submit"
       variant={variant}
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
       className="w-full"
     >
-      {pending ? "Signing in…" : children}
+      {pending && (
+        <span
+          aria-hidden
+          className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+        />
+      )}
+      {children}
     </Button>
   );
 }
