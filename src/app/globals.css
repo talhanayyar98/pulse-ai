@@ -83,6 +83,8 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-view-in: view-in 520ms var(--ease-out-expo) backwards;
   --animate-fade-up: fade-up 520ms var(--ease-out-expo) backwards;
+  --animate-slide-in: slide-in 420ms var(--ease-out-expo) backwards;
+  --animate-draw: draw 600ms var(--ease-out-expo) backwards;
   --animate-drift: drift 28s ease-in-out infinite alternate;
   --animate-drift-slow: drift 40s ease-in-out -12s infinite alternate-reverse;
   --animate-float: float 6s ease-in-out infinite;
@@ -113,6 +115,21 @@
     from {
       opacity: 0.01;
       transform: translateY(10px) scale(0.98);
+    }
+  }
+
+  /* Sign-in pages and steps, from the side being headed to (see slideFrom). */
+  @keyframes slide-in {
+    from {
+      opacity: 0.01;
+      transform: translateX(var(--slide-from));
+    }
+  }
+
+  /* A line drawing itself. The path uses pathLength=1 and stroke-dasharray 1. */
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
     }
   }
 
