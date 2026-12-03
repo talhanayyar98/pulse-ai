@@ -1,6 +1,7 @@
 "use server";
 
 import { CredentialsSignin } from "next-auth";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { DEV_PROVIDER_ID, signIn, signOut, TooManyTries } from "@/auth";
 import {
@@ -8,6 +9,8 @@ import {
   forgotPasswordSchema,
   type FormErrors,
   formErrors,
+  type ResetPasswordInput,
+  resetPasswordSchema,
   type SignInInput,
   signInSchema,
   type SignUpInput,
@@ -15,7 +18,7 @@ import {
 } from "@/lib/domain/auth";
 import { createAccount, PASSWORD_PROVIDER_ID } from "@/lib/server/auth/accounts";
 import { authLimits } from "@/lib/server/auth/limits";
-import { createResetToken } from "@/lib/server/auth/password-reset";
+import { createResetToken, resetPassword } from "@/lib/server/auth/password-reset";
 import { sendResetLink } from "@/lib/server/auth/reset-mail";
 
 export async function signInWithGoogle(): Promise<void> {
@@ -70,6 +73,19 @@ export async function requestResetLink(input: ForgotPasswordInput): Promise<Form
     if (token) sendResetLink(data.email, token);
   });
   return {};
+}
+
+/** Sets a new password through a reset link and signs in with it. */
+export async function setNewPassword(
+  token: string,
+  input: ResetPasswordInput,
+): Promise<FormErrors> {
+  const { data, error } = resetPasswordSchema.safeParse(input);
+  if (error) return formErrors(error);
+  const email = await resetPassword(token, data.password);
+  // Without a token, the page says the link no longer works and offers a new one.
+  if (!email) redirect("/reset-password");
+  return signInAfresh(email, data.password);
 }
 
 /** Ends the session without redirecting: the client reloads into /signin once it has cleaned up. */
