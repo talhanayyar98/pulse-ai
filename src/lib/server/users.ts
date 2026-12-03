@@ -28,7 +28,7 @@ async function upsert({ provider, providerAccountId, email, name, image }: Accou
   const user = await UserModel.findOneAndUpdate(
     { accounts: { $elemMatch: { provider, providerAccountId } } },
     {
-      $set: { email, name, image },
+      $set: { email: email?.toLowerCase() ?? null, name, image },
       $setOnInsert: { _id: randomUUID(), accounts: [{ provider, providerAccountId }] },
     },
     { upsert: true, returnDocument: "after", lean: true },

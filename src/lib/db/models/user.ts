@@ -1,13 +1,21 @@
 import mongoose, { type Model, Schema, model } from "mongoose";
+import { OCCUPATION_KINDS, type OccupationKind } from "@/lib/domain/auth";
+import type { DayKey } from "@/lib/domain/calendar";
 import { type Settings, WEEK_START_DAYS } from "@/lib/domain/settings";
 
 export interface UserDoc {
   _id: string;
+  /** In lowercase. */
   email: string | null;
   name: string | null;
   image: string | null;
-  /** Sign-in identities linked to this user (e.g. google + its account id). */
+  /** Sign-in identities linked to this user (google + its account id, or password + the email). */
   accounts: Array<{ provider: string; providerAccountId: string }>;
+  /** This and the next two: only people who signed up with a password have them. */
+  passwordHash?: string;
+  birthDate?: DayKey;
+  /** What they study, or what they do for work. */
+  occupation?: { kind: OccupationKind; title: string };
   /** Absent until the user first saves a setting; read through `readSettings`. */
   settings?: Partial<Settings>;
   createdAt: Date;
@@ -27,6 +35,12 @@ const userSchema = new Schema<UserDoc>(
         providerAccountId: { type: String, required: true },
       },
     ],
+    passwordHash: { type: String },
+    birthDate: { type: String },
+    occupation: {
+      kind: { type: String, enum: OCCUPATION_KINDS },
+      title: { type: String },
+    },
     settings: {
       weekStartsOn: { type: Number, enum: WEEK_START_DAYS },
       timeZone: { type: String },
@@ -40,6 +54,7 @@ const userSchema = new Schema<UserDoc>(
 );
 
 userSchema.index({ "accounts.provider": 1, "accounts.providerAccountId": 1 }, { unique: true });
+userSchema.index({ email: 1 });
 
 export const UserModel: Model<UserDoc> =
   (mongoose.models.User as Model<UserDoc> | undefined) ?? model<UserDoc>("User", userSchema);
