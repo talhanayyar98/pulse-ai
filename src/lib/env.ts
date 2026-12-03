@@ -26,6 +26,10 @@ export const env = {
   get authSecret(): string {
     return required("AUTH_SECRET");
   },
+  /** Where people reach Pulse, for links sent outside it. Auth.js reads AUTH_URL itself too. */
+  get appUrl(): string {
+    return process.env.AUTH_URL || `http://localhost:${process.env.PORT || 3000}`;
+  },
   get googleAuthConfigured(): boolean {
     return Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
   },
