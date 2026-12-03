@@ -20,7 +20,7 @@ docker compose up -d   # skip if MongoDB already runs locally
 npm run dev            # http://localhost:3000
 ```
 
-Sign in with **Continue as dev user**. It appears when `AUTH_DEV_LOGIN=true` and needs no Google setup. Never enable it in production.
+Create an account with an email and a password, or sign in with **Continue as dev user**. That button appears when `AUTH_DEV_LOGIN=true`; never enable it in production.
 
 The service worker is **disabled in `npm run dev`** so cached files never hide code changes. To try the installable, offline-capable app, run a production build:
 
@@ -38,6 +38,7 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 | `MONGODB_URI`                            | MongoDB connection string                                                            |
 | `AUTH_SECRET`                            | Encrypts session cookies (`openssl rand -base64 32`)                                 |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`  | Google sign-in; the button only shows when both are set                              |
+| `AUTH_URL`                               | Where people reach Pulse; password reset links start with it (default: localhost)    |
 | `AUTH_TRUST_HOST`                        | `true` when you run `npm start` yourself (locally or behind a proxy)                 |
 | `AUTH_DEV_LOGIN`                         | `true` enables the one-click dev user for local work and e2e tests                   |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys (`npx web-push generate-vapid-keys`); without them no push is sent     |
@@ -52,6 +53,12 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services** → **Credentials**, create an **OAuth client ID** of type **Web application**.
 2. Add the authorised redirect URI `http://localhost:3000/api/auth/callback/google` (plus your production origin's equivalent later).
 3. Put the client ID and secret in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, then restart the dev server.
+
+### Email and password
+
+- **Accounts:** signing up takes a name, an email, a password (8+ characters, at least one special), a date of birth (13 or older) and what you study or do for work. An email that anyone already uses, Google users included, is refused. Emails aren't confirmed yet, so a Google sign-in is never joined to a password account: signing in with Google using a password account's email opens a separate account.
+- **Passwords** are hashed with Node's scrypt (`src/lib/server/auth/passwords.ts`). An email gets 5 sign-in tries per 15 minutes; the counts are kept in memory.
+- **Reset links** work once, for 30 minutes, and a new one cancels the last. Only a SHA-256 hash of the token is stored (`password_resets`). **No email provider is set up yet:** in development the link is printed in the server console, and in production nothing is sent. `src/lib/server/auth/reset-mail.ts` is where sending goes. A reset doesn't sign out other devices.
 
 ## Scripts
 
