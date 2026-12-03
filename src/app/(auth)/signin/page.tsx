@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { AuthFooter } from "@/components/auth/AuthFooter";
+import { AuthHeader } from "@/components/auth/AuthHeader";
+import { SignInForm } from "@/components/auth/SignInForm";
 import { SubmitButton } from "@/components/auth/SubmitButton";
-import { Logo } from "@/components/shell/Logo";
+import { TextLink } from "@/components/ui/TextLink";
 import { signInAsDevUser, signInWithGoogle } from "@/lib/auth-actions";
 import { env } from "@/lib/env";
 
@@ -19,27 +22,26 @@ export default async function SignInPage() {
   const dev = env.devLoginEnabled;
 
   return (
-    <main className="grid min-h-dvh place-items-center px-5 py-10">
-      <div className="w-full max-w-sm animate-view-in overflow-hidden rounded-3xl border border-line bg-surface shadow-lift">
-        {/* The board's four column hues, as a cap along the top of the card. */}
-        <div aria-hidden className="flex h-1.5">
-          <span className="flex-1 bg-slate" />
-          <span className="flex-1 bg-info" />
-          <span className="flex-1 bg-progress" />
-          <span className="flex-1 bg-success" />
-        </div>
-        <div className="p-8">
-          <Logo className="text-fg" />
-          <h1 className="mt-10 text-6xl leading-[0.95] text-fg">
+    <>
+      <AuthHeader
+        title={
+          <>
             Your tasks,
             <br />
             <em className="text-brand-text not-italic">with a pulse.</em>
-          </h1>
-          <p className="mt-3 text-sm text-fg-secondary">
-            Sign in to sync your board, plans and reminders across every device.
-          </p>
+          </>
+        }
+      >
+        Sign in to sync your board, plans and reminders across every device.
+      </AuthHeader>
+      <SignInForm />
 
-          <div className="mt-8 flex flex-col gap-3">
+      {(google || dev) && (
+        <>
+          <p className="my-5 flex items-center gap-3 text-xs text-fg-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+            or
+          </p>
+          <div className="flex flex-col gap-2">
             {google && (
               <form action={signInWithGoogle}>
                 <SubmitButton variant="secondary">
@@ -50,25 +52,20 @@ export default async function SignInPage() {
             )}
             {dev && (
               <form action={signInAsDevUser}>
-                <SubmitButton variant={google ? "ghost" : "primary"}>
-                  Continue as dev user
-                </SubmitButton>
+                <SubmitButton variant="secondary">Continue as dev user</SubmitButton>
                 <p className="mt-2 text-center font-mono text-[11px] text-fg-muted">
                   Local development only
                 </p>
               </form>
             )}
-            {!google && !dev && (
-              <p className="rounded-xl border border-line bg-canvas p-4 text-sm text-fg-secondary">
-                No sign-in method is configured. Set{" "}
-                <code className="font-mono">AUTH_GOOGLE_ID</code> and{" "}
-                <code className="font-mono">AUTH_GOOGLE_SECRET</code> (see the README).
-              </p>
-            )}
           </div>
-        </div>
-      </div>
-    </main>
+        </>
+      )}
+
+      <AuthFooter>
+        New to Pulse? <TextLink href="/signup">Create an account</TextLink>
+      </AuthFooter>
+    </>
   );
 }
 
