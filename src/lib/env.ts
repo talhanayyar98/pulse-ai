@@ -37,6 +37,15 @@ export const env = {
   get devLoginEnabled(): boolean {
     return process.env.AUTH_DEV_LOGIN === "true";
   },
+  /** The mail server that sends password reset links; null when it's not set up, so none is sent. */
+  get smtp(): { host: string; port: number; user: string; password: string; from: string } | null {
+    const host = process.env.SMTP_HOST;
+    const user = process.env.SMTP_USER;
+    const password = process.env.SMTP_PASSWORD;
+    if (!host || !user || !password) return null;
+    const port = Number(process.env.SMTP_PORT) || 465;
+    return { host, port, user, password, from: process.env.SMTP_FROM || user };
+  },
   /** Web Push (VAPID) keys and contact; null when push is not set up, so none is sent. */
   get vapid(): { publicKey: string; privateKey: string; subject: string } | null {
     const publicKey = process.env.VAPID_PUBLIC_KEY;

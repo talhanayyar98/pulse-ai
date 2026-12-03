@@ -70,7 +70,7 @@ export async function requestResetLink(input: ForgotPasswordInput): Promise<Form
   // Once the answer is sent, so it takes no longer for emails that have an account.
   after(async () => {
     const token = await createResetToken(data.email);
-    if (token) sendResetLink(data.email, token);
+    if (token) await sendResetLink(data.email, token);
   });
   return {};
 }

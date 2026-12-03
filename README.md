@@ -58,7 +58,13 @@ Every variable is listed and explained in [`.env.example`](.env.example).
 
 - **Accounts:** signing up takes a name, an email, a password (8+ characters, at least one special), a date of birth (13 or older) and what you study or do for work. An email that anyone already uses, Google users included, is refused. Emails aren't confirmed yet, so a Google sign-in is never joined to a password account: signing in with Google using a password account's email opens a separate account.
 - **Passwords** are hashed with Node's scrypt (`src/lib/server/auth/passwords.ts`). An email gets 5 sign-in tries per 15 minutes; the counts are kept in memory.
-- **Reset links** work once, for 30 minutes, and a new one cancels the last. Only a SHA-256 hash of the token is stored (`password_resets`). **No email provider is set up yet:** in development the link is printed in the server console, and in production nothing is sent. `src/lib/server/auth/reset-mail.ts` is where sending goes. A reset doesn't sign out other devices.
+- **Reset links** work once, for 30 minutes, and a new one cancels the last. Only a SHA-256 hash of the token is stored (`password_resets`). A reset doesn't sign out other devices.
+- **Reset emails** go out through the mail server in `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD` (`src/lib/server/auth/reset-mail.ts`). Without one, the link is printed in the server console in development, and nothing is sent in production. Set `AUTH_URL` in production: the links start with it.
+
+To send them from a Gmail account:
+
+1. Turn on [2-Step Verification](https://myaccount.google.com/signinoptions/twosv), then create an [app password](https://myaccount.google.com/apppasswords).
+2. In `.env.local`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` to the Gmail address and `SMTP_PASSWORD` to the app password, then restart the server.
 
 ## Scripts
 

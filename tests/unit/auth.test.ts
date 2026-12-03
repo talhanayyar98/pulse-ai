@@ -10,6 +10,7 @@ import {
   resetPasswordSchema,
 } from "@/lib/domain/auth";
 import { hashToken } from "@/lib/server/auth/password-reset";
+import { resetEmail } from "@/lib/server/auth/reset-mail";
 import { hashPassword, verifyPassword } from "@/lib/server/auth/passwords";
 import { RateLimiter } from "@/lib/server/rate-limit";
 
@@ -132,6 +133,15 @@ describe("reset tokens", () => {
     expect(hashToken("abc")).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     );
+  });
+});
+
+describe("reset email", () => {
+  it("carries the link, as text and as a button", () => {
+    const link = "https://pulse.example.com/reset-password?token=abc";
+    const { text, html } = resetEmail(link);
+    expect(text).toContain(`\n${link}\n`);
+    expect(html).toContain(`href="${link}"`);
   });
 });
 
