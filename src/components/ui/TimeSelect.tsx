@@ -17,8 +17,11 @@ const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, index) => index * M
 const MERIDIEMS: readonly Meridiem[] = ["AM", "PM"];
 const NOON_FALLBACK: ClockParts = { hour: 12, minute: 0, meridiem: "PM" };
 
-const SELECT =
+/** One picker within a group of them, and the box around the group. */
+export const PICKER =
   "appearance-none rounded-md bg-transparent px-1 py-0.5 text-center tabular-nums -outline-offset-1 enabled:cursor-pointer enabled:hover:bg-fg/6";
+export const PICKER_GROUP =
+  "inline-flex items-center rounded-[0.625rem] border border-line-strong bg-surface px-1 py-1 text-sm text-fg transition-colors duration-150 focus-within:border-focus hover:border-fg/30";
 
 /**
  * A time of day as hour, minute and AM/PM. Native time inputs follow the device's 12- or
@@ -49,10 +52,7 @@ export function TimeSelect({
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "inline-flex items-center rounded-[0.625rem] border border-line-strong bg-surface px-1 py-1 text-sm text-fg transition-colors duration-150 focus-within:border-focus hover:border-fg/30",
-        disabled && "pointer-events-none opacity-50",
-      )}
+      className={cn(PICKER_GROUP, disabled && "pointer-events-none opacity-50")}
     >
       <select
         ref={hourRef}
@@ -60,7 +60,7 @@ export function TimeSelect({
         value={parts.hour}
         disabled={disabled}
         onChange={(event) => set({ hour: Number(event.target.value) })}
-        className={SELECT}
+        className={PICKER}
       >
         {HOURS.map((hour) => (
           <option key={hour} value={hour}>
@@ -76,7 +76,7 @@ export function TimeSelect({
         value={parts.minute}
         disabled={disabled}
         onChange={(event) => set({ minute: Number(event.target.value) })}
-        className={SELECT}
+        className={PICKER}
       >
         {minutes.map((minute) => (
           <option key={minute} value={minute}>
@@ -92,7 +92,7 @@ export function TimeSelect({
           const meridiem = MERIDIEMS.find((candidate) => candidate === event.target.value);
           if (meridiem) set({ meridiem });
         }}
-        className={cn(SELECT, "ml-0.5 font-medium")}
+        className={cn(PICKER, "ml-0.5 font-medium")}
       >
         {MERIDIEMS.map((meridiem) => (
           <option key={meridiem} value={meridiem}>
